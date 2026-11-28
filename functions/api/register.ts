@@ -26,6 +26,7 @@ import {
   planPrice,
   PLANS,
 } from "../_lib/plans";
+import { normalizeReferralCode } from "../_lib/referral";
 
 type Env = SecurityEnv;
 
@@ -40,6 +41,40 @@ const cleanSlug = (value: string) =>
     .slice(0, 60);
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const onRequestGet = async (context: { request: Request; env: Env }) => {
+  const db = context.env.DB;
+  if (!db) return json({ error: "Base de données non configurée" }, 500);
+
+  const url = new URL(context.request.url);
+  const code = normalizeReferralCode(url.searchParams.get("code"));
+  if (!code) {
+    return json({ valid: false, type: null });
+  }
+
+  if (isPromoCode(code)) {
+    return json({ valid: true, type: "promo" });
+  }
+
+  try {
+    const referrer = await db
+      .prepare(`
+        SELECT id, name
+        FROM stores
+        WHERE UPPER(TRIM(referral_code)) = ? AND is_active = 1
+        LIMIT 1
+      `)
+      .bind(code)
+      .first() as { id: string; name?: string } | null;
+
+    if (referrer?.id) {
+      return json({ valid: true, type: "referral", referrerName: referrer.name ?? null });
+    }
+    return json({ valid: false, type: null });
+  } catch {
+    return json({ valid: false, type: null });
+  }
+};
 
 export const onRequestPost = async (context: { request: Request; env: Env }) => {
   const originDenial = verifySameOrigin(context.request);
@@ -87,8 +122,27 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
     const cleanEmail = String(contactEmail ?? "").trim().toLowerCase().slice(0, 100);
     const cleanPin = String(pinCode ?? "").trim();
     const cleanPlan = normalizePlan(selectedPlan);
-    const cleanPromo = String(promoCode ?? "").trim().toUpperCase();
-    const isPromoValid = cleanPlan !== "decouverte" && isPromoCode(cleanPromo);
+    const cleanPromo = normalizeReferralCode(promoCode);
+
+    let referrerStore: { id: string; name?: string; referral_code?: string } | null = null;
+    if (cleanPromo && !isPromoCode(cleanPromo)) {
+      referrerStore = await db
+        .prepare(`
+          SELECT id, name, referral_code
+          FROM stores
+          WHERE UPPER(TRIM(referral_code)) = ? AND is_active = 1
+          LIMIT 1
+        `)
+        .bind(cleanPromo)
+        .first() as { id: string; name?: string; referral_code?: string } | null;
+
+      if (!referrerStore?.id) {
+        return json({ error: "Code promo ou parrain invalide" }, 400);
+      }
+    }
+
+    const isReferral = Boolean(referrerStore?.id);
+    const isPromoValid = cleanPlan !== "decouverte" && (isPromoCode(cleanPromo) || isReferral);
     const priceDue = planPrice(cleanPlan, isPromoValid);
 
     // 2. Validations métier
@@ -161,7 +215,8 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
 
     const pinHash = await hashPin(cleanPin, pepper);
 
-    const contactNotes = `Pays : ${cleanCountry} | Formule demandée : ${planLabel(cleanPlan)} (Dû: ${priceDue} FCFA) | Code promo : ${cleanPromo || "aucun"}${isPromoValid ? " [VALIDE]" : ""} | Contact favori : ${pref} | Email : ${cleanEmail || "N/A"}`;
+    const contactNotes = `Pays : ${cleanCountry} | Formule demandée : ${planLabel(cleanPlan)} (Dû: ${priceDue} FCFA) | Code promo/parrain : ${cleanPromo || "aucun"}${isPromoValid ? " [VALIDE]" : ""}${isReferral ? ` | Parrain : ${referrerStore?.name || referrerStore?.id}` : ""} | Contact favori : ${pref} | Email : ${cleanEmail || "N/A"}`;
+    const referredByStoreId = referrerStore?.id ?? null;
 
     // 6. Insertion sécurisée en base D1 (avec fallback si colonnes pas encore migrées)
     const paymentStatus = priceDue > 0 ? "due" : "paid";
@@ -170,8 +225,9 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
         db.prepare(`
           INSERT INTO stores (
             id, slug, name, whatsapp_number, phone_call, contact_preference, contact_email,
-            country, city, quarter, license_key, pin_code, max_products, expires_at, is_active
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+            country, city, quarter, license_key, pin_code, max_products, expires_at,
+            referred_by_store_id, is_active
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         `).bind(
           storeId,
           resolvedSlug,
@@ -187,6 +243,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
           pinHash,
           DISCOVERY_MAX_PRODUCTS,
           expiresAt,
+          referredByStoreId,
         ),
         db.prepare(`
           INSERT INTO categories (id, store_id, name, slug, sort_order)
@@ -322,6 +379,8 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
         selectedPlan: cleanPlan,
         promoCode: cleanPromo,
         promoApplied: isPromoValid,
+        referralApplied: isReferral,
+        referredByStoreId,
         priceDue,
       },
       201,

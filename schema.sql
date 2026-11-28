@@ -27,8 +27,11 @@ CREATE TABLE IF NOT EXISTS stores (
     max_products INTEGER DEFAULT 20,       -- Quota souscrit (défaut: 20 produits pour 5000 FCFA/an)
     expires_at TEXT NOT NULL,              -- Date d'expiration ISO (ex: '2027-10-25T00:00:00Z')
     is_active INTEGER DEFAULT 1,           -- 1 = Actif, 0 = Suspendu par l'équipe VitrineExpress
+    referral_code TEXT UNIQUE,             -- Code parrain attribué manuellement par l'admin (NULL = non éligible)
+    referred_by_store_id TEXT,             -- Boutique parrain si inscription via code parrain
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (referred_by_store_id) REFERENCES stores(id) ON DELETE SET NULL
 );
 
 -- Index pour recherche rapide par slug public
@@ -103,6 +106,26 @@ CREATE TABLE IF NOT EXISTS license_payments (
 
 CREATE INDEX IF NOT EXISTS idx_license_payments_store ON license_payments(store_id);
 CREATE INDEX IF NOT EXISTS idx_license_payments_status ON license_payments(store_id, status);
+
+CREATE INDEX IF NOT EXISTS idx_stores_referral_code ON stores(referral_code);
+CREATE INDEX IF NOT EXISTS idx_stores_referred_by ON stores(referred_by_store_id);
+
+-- Commissions de parrainage (créditées à la validation d'un abonnement payant)
+CREATE TABLE IF NOT EXISTS referral_credits (
+    id TEXT PRIMARY KEY,
+    referrer_store_id TEXT NOT NULL,
+    referred_store_id TEXT NOT NULL,
+    payment_id TEXT,
+    amount INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'due',    -- 'due' | 'paid' | 'cancelled'
+    note TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (referrer_store_id) REFERENCES stores(id) ON DELETE CASCADE,
+    FOREIGN KEY (referred_store_id) REFERENCES stores(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_referral_credits_referrer ON referral_credits(referrer_store_id, status);
+CREATE INDEX IF NOT EXISTS idx_referral_credits_referred ON referral_credits(referred_store_id);
 
 CREATE TABLE IF NOT EXISTS analytics_events (
     id TEXT PRIMARY KEY,

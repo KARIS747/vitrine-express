@@ -26,6 +26,12 @@ export interface Store {
   amount_due?: number;
   plan?: 'decouverte' | 'pro' | 'premium';
   license_status?: string;
+  referral_code?: string | null;
+  referred_by_store_id?: string | null;
+  referred_by_name?: string | null;
+  referrals_count?: number;
+  referral_credits_due?: number;
+  referral_discount_available?: boolean | number;
 }
 
 export interface Category {

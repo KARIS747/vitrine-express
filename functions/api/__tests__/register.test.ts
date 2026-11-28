@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { onRequestPost } from '../register';
+import { onRequestGet, onRequestPost } from '../register';
 import { createMockD1 } from '../../_lib/__tests__/mockD1';
 
 describe('Register API: POST /api/register', () => {
@@ -211,5 +211,86 @@ describe('Register API: POST /api/register', () => {
     expect(res.status).toBe(201);
     const body = await res.json();
     expect(body.store.slug).toMatch(/^boutique-elegance-\d+/);
+  });
+
+  it('registers store with valid referral code, applies 1st year promo, and links referrer', async () => {
+    const referrer = {
+      id: 'store_parrain',
+      name: 'Boutique Parrain',
+      slug: 'boutique-parrain',
+      whatsapp_number: '237690000001',
+      referral_code: 'REFPAR77',
+      is_active: 1,
+    };
+    const db = createMockD1({ stores: [referrer] });
+    const req = createRequest({
+      ...basePayload,
+      selectedPlan: 'pro',
+      promoCode: 'refpar77',
+    });
+    const res = await onRequestPost({ request: req, env: { DB: db, PIN_PEPPER } });
+
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.referralApplied).toBe(true);
+    expect(body.promoApplied).toBe(true);
+    expect(body.referredByStoreId).toBe('store_parrain');
+    expect(body.priceDue).toBe(5000);
+    const created = db.stores.find((s: any) => s.id === body.store.id);
+    expect(created.referred_by_store_id).toBe('store_parrain');
+  });
+
+  it('rejects with 400 when referral code does not exist or belongs to a suspended store', async () => {
+    const suspendedReferrer = {
+      id: 'store_susp',
+      name: 'Suspendue',
+      slug: 'suspendue',
+      whatsapp_number: '237690000002',
+      referral_code: 'REFSUSP1',
+      is_active: 0,
+    };
+    const db = createMockD1({ stores: [suspendedReferrer] });
+
+    const resUnknown = await onRequestPost({
+      request: createRequest({ ...basePayload, selectedPlan: 'pro', promoCode: 'REF99999' }),
+      env: { DB: db, PIN_PEPPER },
+    });
+    expect(resUnknown.status).toBe(400);
+
+    const resSuspended = await onRequestPost({
+      request: createRequest({ ...basePayload, selectedPlan: 'pro', promoCode: 'REFSUSP1' }),
+      env: { DB: db, PIN_PEPPER },
+    });
+    expect(resSuspended.status).toBe(400);
+  });
+
+  it('validates promo and referral codes via GET /api/register?code=...', async () => {
+    const referrer = {
+      id: 'store_parrain',
+      name: 'Boutique Parrain',
+      slug: 'boutique-parrain',
+      whatsapp_number: '237690000001',
+      referral_code: 'REFACTIVE',
+      is_active: 1,
+    };
+    const db = createMockD1({ stores: [referrer] });
+
+    const resPromo = await onRequestGet({
+      request: new Request('http://localhost/api/register?code=VIP237'),
+      env: { DB: db, PIN_PEPPER },
+    });
+    expect(await resPromo.json()).toEqual({ valid: true, type: 'promo' });
+
+    const resRef = await onRequestGet({
+      request: new Request('http://localhost/api/register?code=REFACTIVE'),
+      env: { DB: db, PIN_PEPPER },
+    });
+    expect(await resRef.json()).toEqual({ valid: true, type: 'referral', referrerName: 'Boutique Parrain' });
+
+    const resInvalid = await onRequestGet({
+      request: new Request('http://localhost/api/register?code=REFNOPE'),
+      env: { DB: db, PIN_PEPPER },
+    });
+    expect(await resInvalid.json()).toEqual({ valid: false, type: null });
   });
 });

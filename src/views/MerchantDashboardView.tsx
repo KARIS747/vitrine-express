@@ -13,6 +13,8 @@ import { NotificationCenterModal } from '../components/NotificationCenterModal';
 import {
   ArrowUpRight,
   Bell,
+  Copy,
+  Gift,
   Plus,
   QrCode,
   Share2,
@@ -57,6 +59,12 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
   const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
   const [notifications, setNotifications] = useState<InAppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [referralStats, setReferralStats] = useState<{
+    referralCode: string | null;
+    referralsCount: number;
+    creditsDue: number;
+    creditsPaid: number;
+  } | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(() => {
     if (products.length > 0) return false;
     try {
@@ -82,7 +90,17 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
         setUnreadCount(res.unreadCount);
       }
     });
-  }, []);
+    dbService.getMerchantReferralStats().then((res) => {
+      if (res.success && res.referralCode) {
+        setReferralStats({
+          referralCode: res.referralCode,
+          referralsCount: res.referralsCount,
+          creditsDue: res.creditsDue,
+          creditsPaid: res.creditsPaid,
+        });
+      }
+    });
+  }, [store.id]);
 
   const handleMarkAllAsRead = async () => {
     await dbService.markNotificationRead(undefined, true);
@@ -442,6 +460,67 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
               >
                 {language === 'fr' ? 'J\'ai compris, ne plus afficher ce guide' : 'Got it, hide this guide'}
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* Programme Parrainage (affiché uniquement si un code a été attribué par l'admin) */}
+        {referralStats?.referralCode && (
+          <div className="bg-white rounded-2xl p-5 border border-emerald-200/80 shadow-subtle flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                <Gift className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display font-bold text-sm sm:text-base text-ink-950">
+                    {language === 'fr' ? 'Votre code parrain partenaire' : 'Your partner referral code'}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(referralStats.referralCode ?? '');
+                      toast.success(language === 'fr' ? 'Code parrain copié' : 'Referral code copied');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 font-mono text-xs font-bold text-emerald-800 transition-colors cursor-pointer"
+                  >
+                    <span>{referralStats.referralCode}</span>
+                    <Copy className="w-3 h-3" />
+                  </button>
+                </div>
+                <p className="text-xs text-ink-500 mt-1">
+                  {language === 'fr'
+                    ? 'Partagez ce code : votre filleul profite du tarif réduit sur sa 1ère année et vous gagnez 10 % sur son 1er abonnement payé.'
+                    : 'Share this code: your referral gets a 1st-year discount and you earn 10% on their first paid plan.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-5 sm:gap-6 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-ink-100">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">
+                  {language === 'fr' ? 'Filleuls' : 'Referrals'}
+                </p>
+                <p className="text-lg font-display font-bold text-ink-950">
+                  {referralStats.referralsCount}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">
+                  {language === 'fr' ? 'À percevoir' : 'Pending'}
+                </p>
+                <p className="text-lg font-display font-bold text-amber-700">
+                  {formatFCFA(referralStats.creditsDue)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">
+                  {language === 'fr' ? 'Versé' : 'Paid'}
+                </p>
+                <p className="text-lg font-display font-bold text-emerald-700">
+                  {formatFCFA(referralStats.creditsPaid)}
+                </p>
+              </div>
             </div>
           </div>
         )}

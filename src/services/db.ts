@@ -691,7 +691,7 @@ class DatabaseService {
       paymentReference?: string;
       note?: string;
     },
-  ): Promise<{ success: boolean; store?: Store; error?: string; amountPaid?: number }> {
+  ): Promise<{ success: boolean; store?: Store; error?: string; amountPaid?: number; referralCommission?: number }> {
     try {
       const res = await fetch(`${API_BASE}/admin/licenses`, {
         method: 'PATCH',
@@ -712,7 +712,12 @@ class DatabaseService {
       });
       const data = await parseJson(res);
       return res.ok
-        ? { success: true, store: data.store, amountPaid: data.amountPaid }
+        ? {
+            success: true,
+            store: data.store,
+            amountPaid: data.amountPaid,
+            referralCommission: data.referralCommission,
+          }
         : { success: false, error: data.error ?? 'Erreur de renouvellement' };
     } catch {
       return { success: false, error: 'Erreur réseau' };
@@ -737,6 +742,112 @@ class DatabaseService {
         : { success: false, error: data.error ?? 'Erreur de mise à jour du quota' };
     } catch {
       return { success: false, error: 'Erreur réseau' };
+    }
+  }
+
+  async assignReferralCode(
+    storeId: string,
+    referralCode?: string,
+  ): Promise<{ success: boolean; store?: Store; referralCode?: string; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/admin/licenses`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          storeId,
+          action: 'assignReferralCode',
+          ...(referralCode ? { referralCode } : {}),
+        }),
+      });
+      const data = await parseJson(res);
+      if (res.status === 401) this.clearAdminKey();
+      return res.ok
+        ? { success: true, store: data.store, referralCode: data.referralCode }
+        : { success: false, error: data.error ?? 'Erreur d’attribution du code parrain' };
+    } catch {
+      return { success: false, error: 'Erreur réseau' };
+    }
+  }
+
+  async revokeReferralCode(storeId: string): Promise<{ success: boolean; store?: Store; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/admin/licenses`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ storeId, action: 'revokeReferralCode' }),
+      });
+      const data = await parseJson(res);
+      if (res.status === 401) this.clearAdminKey();
+      return res.ok
+        ? { success: true, store: data.store }
+        : { success: false, error: data.error ?? 'Erreur de révocation du code parrain' };
+    } catch {
+      return { success: false, error: 'Erreur réseau' };
+    }
+  }
+
+  async markReferralCreditsPaid(storeId: string): Promise<{ success: boolean; store?: Store; markedPaid?: number; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/admin/licenses`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ storeId, action: 'markReferralCreditsPaid' }),
+      });
+      const data = await parseJson(res);
+      if (res.status === 401) this.clearAdminKey();
+      return res.ok
+        ? { success: true, store: data.store, markedPaid: data.markedPaid }
+        : { success: false, error: data.error ?? 'Erreur de marquage des commissions' };
+    } catch {
+      return { success: false, error: 'Erreur réseau' };
+    }
+  }
+
+  async validateDiscountCode(code: string): Promise<{ valid: boolean; type: 'promo' | 'referral' | null; referrerName?: string | null }> {
+    const clean = code.trim().toUpperCase();
+    if (!clean) return { valid: false, type: null };
+    try {
+      const res = await fetch(`${API_BASE}/register?code=${encodeURIComponent(clean)}`);
+      const data = await parseJson(res);
+      if (!res.ok) return { valid: false, type: null };
+      return {
+        valid: Boolean(data.valid),
+        type: data.type === 'promo' || data.type === 'referral' ? data.type : null,
+        referrerName: data.referrerName ?? null,
+      };
+    } catch {
+      return { valid: false, type: null };
+    }
+  }
+
+  async getMerchantReferralStats(): Promise<{
+    success: boolean;
+    referralCode: string | null;
+    referralsCount: number;
+    creditsDue: number;
+    creditsPaid: number;
+  }> {
+    try {
+      const res = await fetch(`${API_BASE}/merchant/referral`);
+      const data = await parseJson(res);
+      if (!res.ok || !data.success) {
+        return { success: false, referralCode: null, referralsCount: 0, creditsDue: 0, creditsPaid: 0 };
+      }
+      return {
+        success: true,
+        referralCode: data.referralCode ?? null,
+        referralsCount: Number(data.referralsCount) || 0,
+        creditsDue: Number(data.creditsDue) || 0,
+        creditsPaid: Number(data.creditsPaid) || 0,
+      };
+    } catch {
+      return { success: false, referralCode: null, referralsCount: 0, creditsDue: 0, creditsPaid: 0 };
     }
   }
 

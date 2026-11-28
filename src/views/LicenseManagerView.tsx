@@ -14,6 +14,7 @@ import {
   proratedPrice,
   type PlanId,
 } from '../utils/plans';
+import { calculateRenewalExpectedAmount } from '../utils/referral';
 import { toast } from 'sonner';
 import {
   AlertTriangle,
@@ -26,6 +27,7 @@ import {
   Eye,
   EyeOff,
   FileDown,
+  Gift,
   KeyRound,
   Loader2,
   LogOut,
@@ -424,7 +426,10 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
     const target = renewTarget;
     const months = clampMonths(renewMonths);
     const promo = isPromoCode(renewPromo) ? renewPromo.trim().toUpperCase() : '';
-    const expected = proratedPrice(renewPlan, months, Boolean(promo));
+    const expected = calculateRenewalExpectedAmount(renewPlan, months, {
+      hasGlobalPromo: Boolean(promo),
+      hasFirstYearReferral: Boolean(target.referral_discount_available),
+    });
 
     setRenewTarget(null);
     setActionId(target.id);
@@ -437,12 +442,70 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
         note: renewNote.trim() || undefined,
       });
       if (result.success && result.store) {
-        setStores((current) => current.map((item) => item.id === target.id ? { ...item, ...result.store } : item));
+        await loadStores();
+        const commissionNote = result.referralCommission
+          ? ` · commission parrain ${formatFCFA(result.referralCommission)}`
+          : '';
         toast.success(
-          `Licence de ${target.name} prolongée de ${months} mois · ${formatFCFA(result.amountPaid ?? expected)} encaissés`,
+          `Licence de ${target.name} prolongée de ${months} mois · ${formatFCFA(result.amountPaid ?? expected)} encaissés${commissionNote}`,
         );
       } else {
         toast.error(result.error ?? 'Erreur de renouvellement');
+        if (!dbService.isAdminAuthenticated()) setIsAuthenticated(false);
+      }
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const handleAssignReferralCode = async (store: Store) => {
+    setMenuOpenId(null);
+    setActionId(store.id);
+    try {
+      const result = await dbService.assignReferralCode(store.id);
+      if (result.success && result.store) {
+        setStores((current) => current.map((item) => item.id === store.id ? { ...item, ...result.store } : item));
+        toast.success(`Code parrain ${result.referralCode ?? result.store.referral_code} attribué à ${store.name}`);
+      } else {
+        toast.error(result.error ?? 'Erreur d’attribution du code parrain');
+        if (!dbService.isAdminAuthenticated()) setIsAuthenticated(false);
+      }
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const handleRevokeReferralCode = async (store: Store) => {
+    setMenuOpenId(null);
+    setActionId(store.id);
+    try {
+      const result = await dbService.revokeReferralCode(store.id);
+      if (result.success && result.store) {
+        setStores((current) => current.map((item) => item.id === store.id ? { ...item, ...result.store } : item));
+        toast.success(`Code parrain retiré pour ${store.name}`);
+      } else {
+        toast.error(result.error ?? 'Erreur de révocation');
+        if (!dbService.isAdminAuthenticated()) setIsAuthenticated(false);
+      }
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const handleMarkReferralCreditsPaid = async (store: Store) => {
+    setMenuOpenId(null);
+    setActionId(store.id);
+    try {
+      const result = await dbService.markReferralCreditsPaid(store.id);
+      if (result.success && result.store) {
+        setStores((current) => current.map((item) => item.id === store.id ? { ...item, ...result.store } : item));
+        toast.success(
+          result.markedPaid
+            ? `${result.markedPaid} commission(s) marquée(s) comme versée(s)`
+            : 'Aucune commission due pour cette boutique',
+        );
+      } else {
+        toast.error(result.error ?? 'Erreur de marquage');
         if (!dbService.isAdminAuthenticated()) setIsAuthenticated(false);
       }
     } finally {
@@ -990,6 +1053,22 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                           <Copy className="w-3 h-3" />
                           {store.license_key ?? 'Sans clé'}
                         </button>
+                        {store.referral_code && (
+                          <button
+                            onClick={() => void copyText(store.referral_code ?? '', 'Code parrain copié')}
+                            className={`mt-1 inline-flex items-center gap-1 font-ledger-mono text-[11px] text-ledger-green hover:text-ledger-ink transition-colors cursor-pointer ${FOCUS}`}
+                            title="Copier le code parrain"
+                          >
+                            <Gift className="w-3 h-3" />
+                            {store.referral_code}
+                            {(store.referrals_count ?? 0) > 0 ? ` · ${store.referrals_count} filleul${(store.referrals_count ?? 0) > 1 ? 's' : ''}` : ''}
+                          </button>
+                        )}
+                        {store.referred_by_name && (
+                          <span className="mt-1 block text-[11px] text-ledger-muted">
+                            Parrainé par {store.referred_by_name}
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -998,6 +1077,11 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                         {Number(store.amount_due) > 0 && (
                           <span className="text-[11px] text-ledger-red font-medium">
                             {formatFCFA(Number(store.amount_due))} dû
+                          </span>
+                        )}
+                        {Number(store.referral_credits_due) > 0 && (
+                          <span className="text-[11px] text-ledger-brass font-medium">
+                            {formatFCFA(Number(store.referral_credits_due))} commission due
                           </span>
                         )}
                       </div>
@@ -1109,6 +1193,48 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                                 <KeyRound className="w-4 h-4 text-ledger-muted" />
                                 Générer un nouveau PIN
                               </button>
+                              {store.referral_code ? (
+                                <>
+                                  <button
+                                    role="menuitem"
+                                    onClick={() => {
+                                      setMenuOpenId(null);
+                                      void copyText(store.referral_code ?? '', 'Code parrain copié');
+                                    }}
+                                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-10 text-sm text-left text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
+                                  >
+                                    <Gift className="w-4 h-4 text-ledger-green" />
+                                    Copier le code parrain
+                                  </button>
+                                  <button
+                                    role="menuitem"
+                                    onClick={() => void handleRevokeReferralCode(store)}
+                                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-10 text-sm text-left text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
+                                  >
+                                    <X className="w-4 h-4 text-ledger-muted" />
+                                    Retirer le code parrain
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  role="menuitem"
+                                  onClick={() => void handleAssignReferralCode(store)}
+                                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-10 text-sm text-left text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
+                                >
+                                  <Gift className="w-4 h-4 text-ledger-green" />
+                                  Attribuer un code parrain
+                                </button>
+                              )}
+                              {Number(store.referral_credits_due) > 0 && (
+                                <button
+                                  role="menuitem"
+                                  onClick={() => void handleMarkReferralCreditsPaid(store)}
+                                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-10 text-sm text-left text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
+                                >
+                                  <Coins className="w-4 h-4 text-ledger-brass" />
+                                  Marquer commissions versées
+                                </button>
+                              )}
                               <div className="my-1 border-t border-ledger-line" />
                               <button
                                 role="menuitem"
@@ -1666,6 +1792,16 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               </div>
             </div>
 
+            {renewPlan !== 'decouverte' && renewTarget.referral_discount_available ? (
+              <div className="rounded-md border border-ledger-green/30 bg-ledger-green/10 px-3 py-2 text-xs text-ledger-green">
+                Réduction parrain 1ère année appliquée automatiquement (12 premiers mois).
+              </div>
+            ) : renewTarget.referred_by_name ? (
+              <div className="rounded-md border border-ledger-line bg-ledger-paper px-3 py-2 text-xs text-ledger-muted">
+                Filleul de {renewTarget.referred_by_name} · réduction parrain 1ère année déjà utilisée.
+              </div>
+            ) : null}
+
             {renewPlan !== 'decouverte' && (
               <div>
                 <label className={LABEL} htmlFor="renew-promo">Code promo (optionnel)</label>
@@ -1741,7 +1877,12 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               </div>
               <div className="flex flex-col justify-center px-1">
                 <span className="text-sm text-ledger-ink font-medium">
-                  {formatFCFA(proratedPrice(renewPlan, clampMonths(renewMonths), isPromoCode(renewPromo)))}
+                  {formatFCFA(
+                    calculateRenewalExpectedAmount(renewPlan, clampMonths(renewMonths), {
+                      hasGlobalPromo: isPromoCode(renewPromo),
+                      hasFirstYearReferral: Boolean(renewTarget.referral_discount_available),
+                    }),
+                  )}
                 </span>
                 <span className="text-[11px] text-ledger-muted">Montant à encaisser</span>
               </div>

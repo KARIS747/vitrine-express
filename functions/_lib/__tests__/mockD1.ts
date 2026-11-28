@@ -9,6 +9,7 @@ export interface MockD1Options {
   notification_reads?: any[];
   license_payments?: any[];
   analytics_events?: any[];
+  referral_credits?: any[];
 }
 
 export function createMockD1(initial: MockD1Options = {}) {
@@ -22,6 +23,7 @@ export function createMockD1(initial: MockD1Options = {}) {
   const notificationReads = [...(initial.notification_reads || [])];
   const licensePayments = [...(initial.license_payments || [])];
   const analyticsEvents = [...(initial.analytics_events || [])];
+  const referralCredits = [...(initial.referral_credits || [])];
 
   function latest(records: any[]): any {
     return [...records].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).pop() || null;
@@ -37,6 +39,16 @@ export function createMockD1(initial: MockD1Options = {}) {
     const latestPayment = latest([...paid, ...due]);
     const latestLicense = latest(licenses.filter((license) => license.store_id === storeId));
     const productsCount = products.filter((product) => product.store_id === storeId).length;
+    const referrer = st.referred_by_store_id
+      ? stores.find((candidate) => candidate.id === st.referred_by_store_id)
+      : null;
+    const referralsCount = stores.filter((candidate) => candidate.referred_by_store_id === storeId).length;
+    const referralCreditsDue = referralCredits
+      .filter((credit) => credit.referrer_store_id === storeId && credit.status === 'due')
+      .reduce((total, credit) => total + (Number(credit.amount) || 0), 0);
+    const hasPaidLicense = paid.length > 0;
+    const hasReferralCredit = referralCredits.some((credit) => credit.referred_store_id === storeId);
+    const referralDiscountAvailable = Boolean(st.referred_by_store_id) && !hasPaidLicense && !hasReferralCredit ? 1 : 0;
     return {
       ...st,
       current_products_count: productsCount,
@@ -44,6 +56,10 @@ export function createMockD1(initial: MockD1Options = {}) {
       amount_due: amountDue,
       plan: latestPayment?.plan ?? (Number(st.max_products) >= 999 ? 'premium' : Number(st.max_products) > 8 ? 'pro' : 'decouverte'),
       license_status: latestLicense?.status ?? null,
+      referrals_count: referralsCount,
+      referral_credits_due: referralCreditsDue,
+      referred_by_name: referrer?.name ?? null,
+      referral_discount_available: referralDiscountAvailable,
     };
   }
 
@@ -95,6 +111,41 @@ export function createMockD1(initial: MockD1Options = {}) {
         if (norm.includes('from stores where whatsapp_number')) {
           const phone = params[0];
           return stores.find((s) => s.whatsapp_number === phone) || null;
+        }
+        if (norm.includes('from stores where upper(trim(referral_code))') && norm.includes('is_active = 1')) {
+          const code = String(params[0] ?? '').trim().toUpperCase();
+          return stores.find((s) => String(s.referral_code ?? '').trim().toUpperCase() === code && Number(s.is_active ?? 1) === 1) || null;
+        }
+        if (norm.includes('from stores where upper(trim(referral_code))')) {
+          const code = String(params[0] ?? '').trim().toUpperCase();
+          return stores.find((s) => String(s.referral_code ?? '').trim().toUpperCase() === code) || null;
+        }
+        if (norm.includes('select id from stores where upper(trim(referral_code))')) {
+          const code = String(params[0] ?? '').trim().toUpperCase();
+          const st = stores.find((s) => String(s.referral_code ?? '').trim().toUpperCase() === code);
+          return st ? { id: st.id } : null;
+        }
+        if (norm.includes('from license_payments where store_id = ? and status = \'paid\'')) {
+          const storeId = params[0];
+          return licensePayments.find((p) => p.store_id === storeId && p.status === 'paid') || null;
+        }
+        if (norm.includes('from stores where referred_by_store_id = ?') && norm.includes('count(*)')) {
+          const referrerId = params[0];
+          return { total: stores.filter((s) => s.referred_by_store_id === referrerId).length };
+        }
+        if (norm.includes('from referral_credits where referrer_store_id = ?')) {
+          const referrerId = params[0];
+          const creditsDue = referralCredits
+            .filter((c) => c.referrer_store_id === referrerId && c.status === 'due')
+            .reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
+          const creditsPaid = referralCredits
+            .filter((c) => c.referrer_store_id === referrerId && c.status === 'paid')
+            .reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
+          return { credits_due: creditsDue, credits_paid: creditsPaid };
+        }
+        if (norm.includes('from referral_credits where referred_store_id')) {
+          const referredId = params[0];
+          return referralCredits.find((credit) => credit.referred_store_id === referredId) || null;
         }
         if (norm.includes('from stores where license_key')) {
           const key = params[0];
@@ -229,6 +280,7 @@ export function createMockD1(initial: MockD1Options = {}) {
         if (norm.includes('insert into stores')) {
           const hasCountry = norm.includes('country');
           const hasPref = norm.includes('contact_preference');
+          const hasReferredBy = norm.includes('referred_by_store_id');
           const storeObj: any = {
             id: params[0],
             slug: params[1],
@@ -244,6 +296,10 @@ export function createMockD1(initial: MockD1Options = {}) {
             pin_code: hasCountry ? params[11] : (hasPref ? params[10] : params[8]),
             max_products: hasCountry ? params[12] : (hasPref ? params[11] : params[9]),
             expires_at: hasCountry ? params[13] : (hasPref ? params[12] : params[10]),
+            referred_by_store_id: hasReferredBy
+              ? (hasCountry ? params[14] : (hasPref ? params[13] : params[11]))
+              : null,
+            referral_code: null,
             is_active: 1,
           };
           stores.push(storeObj);
@@ -411,6 +467,43 @@ export function createMockD1(initial: MockD1Options = {}) {
           if (st) st.is_active = active;
           return { success: true };
         }
+        if (norm.includes('update stores set referral_code = null')) {
+          const id = params[0];
+          const st = stores.find((s) => s.id === id);
+          if (st) st.referral_code = null;
+          return { success: true, meta: { changes: st ? 1 : 0 } };
+        }
+        if (norm.includes('update stores set referral_code')) {
+          const [code, id] = params;
+          const st = stores.find((s) => s.id === id);
+          if (st) st.referral_code = code;
+          return { success: true, meta: { changes: st ? 1 : 0 } };
+        }
+        if (norm.includes('insert into referral_credits')) {
+          const [id, referrerStoreId, referredStoreId, paymentId, amount, note] = params;
+          referralCredits.push({
+            id,
+            referrer_store_id: referrerStoreId,
+            referred_store_id: referredStoreId,
+            payment_id: paymentId,
+            amount: Number(amount) || 0,
+            status: 'due',
+            note,
+            created_at: new Date().toISOString(),
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (norm.includes('update referral_credits') && norm.includes("status = 'paid'")) {
+          const referrerId = params[0];
+          let changes = 0;
+          referralCredits.forEach((credit) => {
+            if (credit.referrer_store_id === referrerId && credit.status === 'due') {
+              credit.status = 'paid';
+              changes += 1;
+            }
+          });
+          return { success: true, meta: { changes } };
+        }
         if (norm.includes('insert into notifications')) {
           const [id, storeId, title, message, type, linkUrl] = params;
           notifications.push({ id, store_id: storeId, title, message, type, link_url: linkUrl, created_at: new Date().toISOString() });
@@ -437,6 +530,7 @@ export function createMockD1(initial: MockD1Options = {}) {
     notificationReads,
     licensePayments,
     analyticsEvents,
+    referralCredits,
     prepare(sql: string) {
       return createStatement(sql);
     },

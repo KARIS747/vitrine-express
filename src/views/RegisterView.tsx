@@ -1,10 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Store } from '../types';
 import { dbService } from '../services/db';
 import { toast } from 'sonner';
 import { useLanguage } from '../utils/i18n';
-import { PROMO_CODES, planPrice, type PlanId } from '../utils/plans';
+import { isPromoCode, planPrice, type PlanId } from '../utils/plans';
 import {
   isEmailValid as checkEmailValid,
   isLocationValid,
@@ -107,8 +107,54 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
     priceDue: number;
   } | null>(null);
 
+  const [discountCheck, setDiscountCheck] = useState<{
+    code: string;
+    status: 'idle' | 'checking' | 'valid' | 'invalid';
+    type: 'promo' | 'referral' | null;
+  }>({ code: '', status: 'idle', type: null });
+
   const cleanPromo = promoCode.trim().toUpperCase();
-  const isPromoValid = PROMO_CODES.includes(cleanPromo);
+
+  useEffect(() => {
+    if (!cleanPromo) {
+      setDiscountCheck({ code: '', status: 'idle', type: null });
+      return;
+    }
+    if (isPromoCode(cleanPromo)) {
+      setDiscountCheck({ code: cleanPromo, status: 'valid', type: 'promo' });
+      return;
+    }
+    if (cleanPromo.length < 4) {
+      setDiscountCheck({ code: cleanPromo, status: 'idle', type: null });
+      return;
+    }
+
+    let cancelled = false;
+    setDiscountCheck({ code: cleanPromo, status: 'checking', type: null });
+    const timer = window.setTimeout(() => {
+      void dbService.validateDiscountCode(cleanPromo).then((res) => {
+        if (cancelled) return;
+        setDiscountCheck({
+          code: cleanPromo,
+          status: res.valid ? 'valid' : 'invalid',
+          type: res.type,
+        });
+      });
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [cleanPromo]);
+
+  const isPromoValid =
+    isPromoCode(cleanPromo) ||
+    (discountCheck.code === cleanPromo && discountCheck.status === 'valid');
+  const isCheckingPromo =
+    discountCheck.code === cleanPromo && discountCheck.status === 'checking';
+  const isPromoInvalid =
+    discountCheck.code === cleanPromo && discountCheck.status === 'invalid';
   const proPrice = planPrice('pro', isPromoValid);
   const premiumPrice = planPrice('premium', isPromoValid);
 
@@ -854,11 +900,22 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="promo-code" className="text-xs font-semibold text-ink-700 dark:text-ink-300 uppercase tracking-wider">
-                  Code promo ou invitation (optionnel)
+                  Code promo ou parrain (optionnel)
                 </label>
+                {isCheckingPromo && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-400">
+                    <Loader2 className="w-3 h-3 animate-spin" /> Vérification...
+                  </span>
+                )}
                 {isPromoValid && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                     <Check className="w-3 h-3" /> -3 000 FCFA sur Pro / -6 000 FCFA sur Premium
+                    {discountCheck.type === 'referral' ? ' (1ère année)' : ''}
+                  </span>
+                )}
+                {isPromoInvalid && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                    <AlertCircle className="w-3 h-3" /> Code introuvable ou inactif
                   </span>
                 )}
               </div>
@@ -867,12 +924,15 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                 <input
                   id="promo-code"
                   type="text"
-                  placeholder="Entrez votre code promo"
+                  placeholder="VIP237 ou code parrain"
                   value={promoCode}
                   onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                   className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 text-xs font-mono uppercase text-ink-900 dark:text-white placeholder:text-ink-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/10 bg-warm-50/50 dark:bg-ink-950 transition-colors"
                 />
               </div>
+              <p className="mt-1.5 text-[11px] text-ink-500 dark:text-ink-400">
+                Un code parrain valide réduit votre 1ère année d&apos;abonnement et crédite le commerçant qui vous a recommandé.
+              </p>
             </div>
             </>
             )}

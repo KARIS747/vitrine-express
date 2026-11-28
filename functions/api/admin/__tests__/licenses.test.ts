@@ -412,4 +412,127 @@ describe('Admin API: /api/admin/licenses', () => {
       expect(res.status).toBe(400);
     });
   });
+
+  describe('Referral Program Actions', () => {
+    it('assigns and revokes a referral code manually (assignReferralCode / revokeReferralCode)', async () => {
+      const store = { ...sampleStore, id: 'store_ref_owner', referral_code: null };
+      const db = createMockD1({ stores: [store] });
+
+      // Rejects global promo code
+      const resPromo = await onRequestPatch({
+        request: new Request('http://localhost/api/admin/licenses', {
+          method: 'PATCH',
+          headers: authHeaders,
+          body: JSON.stringify({ storeId: 'store_ref_owner', action: 'assignReferralCode', referralCode: 'VIP237' }),
+        }),
+        env: { DB: db, ADMIN_KEY, PIN_PEPPER },
+      });
+      expect(resPromo.status).toBe(400);
+
+      // Assigns auto-generated referral code
+      const resAssign = await onRequestPatch({
+        request: new Request('http://localhost/api/admin/licenses', {
+          method: 'PATCH',
+          headers: authHeaders,
+          body: JSON.stringify({ storeId: 'store_ref_owner', action: 'assignReferralCode' }),
+        }),
+        env: { DB: db, ADMIN_KEY, PIN_PEPPER },
+      });
+      expect(resAssign.status).toBe(200);
+      const dataAssign = await resAssign.json();
+      expect(dataAssign.referralCode).toMatch(/^REF[A-Z0-9]{6}$/);
+      expect(store.referral_code).toBe(dataAssign.referralCode);
+
+      // Revokes referral code
+      const resRevoke = await onRequestPatch({
+        request: new Request('http://localhost/api/admin/licenses', {
+          method: 'PATCH',
+          headers: authHeaders,
+          body: JSON.stringify({ storeId: 'store_ref_owner', action: 'revokeReferralCode' }),
+        }),
+        env: { DB: db, ADMIN_KEY, PIN_PEPPER },
+      });
+      expect(resRevoke.status).toBe(200);
+      expect(store.referral_code).toBeNull();
+    });
+
+    it('applies referral discount ONLY for the 1st year and credits 10% commission once, then normal price on 2nd year', async () => {
+      const referrer = {
+        ...sampleStore,
+        id: 'store_referrer',
+        name: 'Boutique Parrain',
+        referral_code: 'REFPAR11',
+      };
+      const referred = {
+        ...sampleStore,
+        id: 'store_referred',
+        name: 'Boutique Filleule',
+        max_products: 8,
+        referred_by_store_id: 'store_referrer',
+      };
+      const db = createMockD1({ stores: [referrer, referred] });
+
+      // 1st year payment (Pro 12 months): 5000 FCFA (promo) + 500 FCFA (10% commission)
+      const resYear1 = await onRequestPatch({
+        request: new Request('http://localhost/api/admin/licenses', {
+          method: 'PATCH',
+          headers: authHeaders,
+          body: JSON.stringify({
+            storeId: 'store_referred',
+            action: 'renew',
+            plan: 'pro',
+            additionalMonths: 12,
+          }),
+        }),
+        env: { DB: db, ADMIN_KEY, PIN_PEPPER },
+      });
+      expect(resYear1.status).toBe(200);
+      const dataYear1 = await resYear1.json();
+      expect(dataYear1.amountPaid).toBe(5000);
+      expect(dataYear1.promoApplied).toBe(true);
+      expect(dataYear1.referralCommission).toBe(500);
+      expect(db.referralCredits).toHaveLength(1);
+      expect(db.referralCredits[0].amount).toBe(500);
+      expect(db.referralCredits[0].status).toBe('due');
+
+      // 2nd year renewal: normal price (8000 FCFA), NO referral discount, NO second commission
+      const resYear2 = await onRequestPatch({
+        request: new Request('http://localhost/api/admin/licenses', {
+          method: 'PATCH',
+          headers: authHeaders,
+          body: JSON.stringify({
+            storeId: 'store_referred',
+            action: 'renew',
+            plan: 'pro',
+            additionalMonths: 12,
+          }),
+        }),
+        env: { DB: db, ADMIN_KEY, PIN_PEPPER },
+      });
+      expect(resYear2.status).toBe(200);
+      const dataYear2 = await resYear2.json();
+      expect(dataYear2.amountPaid).toBe(8000);
+      expect(dataYear2.promoApplied).toBe(false);
+      expect(dataYear2.referralCommission).toBeUndefined();
+      expect(db.referralCredits).toHaveLength(1);
+
+      // Mark referral credits as paid
+      const resPaid = await onRequestPatch({
+        request: new Request('http://localhost/api/admin/licenses', {
+          method: 'PATCH',
+          headers: authHeaders,
+          body: JSON.stringify({
+            storeId: 'store_referrer',
+            action: 'markReferralCreditsPaid',
+          }),
+        }),
+        env: { DB: db, ADMIN_KEY, PIN_PEPPER },
+      });
+      expect(resPaid.status).toBe(200);
+      const dataPaid = await resPaid.json();
+      expect(dataPaid.markedPaid).toBe(1);
+      expect(db.referralCredits[0].status).toBe('paid');
+      expect(dataPaid.store.referral_credits_due).toBe(0);
+    });
+  });
 });
