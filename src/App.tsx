@@ -5,7 +5,6 @@ import { Navbar } from './components/Navbar';
 import { LandingView } from './views/LandingView';
 import { StorefrontView } from './views/StorefrontView';
 import { StorefrontSkeleton } from './components/StorefrontSkeleton';
-import { PWAInstallButton } from './components/PWAInstallButton';
 import { NotFoundView } from './views/NotFoundView';
 import { LegalView } from './views/LegalView';
 
@@ -564,7 +563,6 @@ export const App: React.FC = () => {
         )}
       </Suspense>
 
-      {currentView === 'storefront' && <PWAInstallButton />}
     </div>
   );
 };

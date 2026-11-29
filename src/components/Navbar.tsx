@@ -4,6 +4,7 @@ import { Store as StoreIcon, Search, ShieldCheck, UserRound, Home, Plus } from '
 import { useLanguage } from '../utils/i18n';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { ThemeToggle } from './ThemeToggle';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface NavbarProps {
   currentView: ViewMode;
@@ -78,6 +79,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Home className="w-3.5 h-3.5" />
             <span>{t.nav.home}</span>
           </button>
+
+          <PWAInstallButton />
 
           {currentView !== 'storefront' && (
             <>
