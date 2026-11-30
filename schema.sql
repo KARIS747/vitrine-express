@@ -27,8 +27,17 @@ CREATE TABLE IF NOT EXISTS stores (
     max_products INTEGER DEFAULT 20,       -- Quota souscrit (défaut: 20 produits pour 5000 FCFA/an)
     expires_at TEXT NOT NULL,              -- Date d'expiration ISO (ex: '2027-10-25T00:00:00Z')
     is_active INTEGER DEFAULT 1,           -- 1 = Actif, 0 = Suspendu par l'équipe VitrineExpress
-    referral_code TEXT UNIQUE,             -- Code parrain attribué manuellement par l'admin (NULL = non éligible)
-    referred_by_store_id TEXT,             -- Boutique parrain si inscription via code parrain
+    -- LEGACY 0005 : lecture seule / ignoree par l'applicatif apres 0005.
+    -- Suppression prevue en 0006, apres verification (QO-07).
+    referral_code TEXT UNIQUE,
+    referred_by_store_id TEXT,
+    -- Cible 0005 : attribution par code autonome + instantanes (QO-03).
+    referred_by_code_id TEXT,
+    referral_discount_eligible INTEGER NOT NULL DEFAULT 0,
+    referral_discount_code_snapshot TEXT,
+    referral_discount_partner_name_snapshot TEXT,
+    referral_discount_granted_at TEXT,
+    referral_discount_used INTEGER NOT NULL DEFAULT 0,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (referred_by_store_id) REFERENCES stores(id) ON DELETE SET NULL
@@ -107,25 +116,63 @@ CREATE TABLE IF NOT EXISTS license_payments (
 CREATE INDEX IF NOT EXISTS idx_license_payments_store ON license_payments(store_id);
 CREATE INDEX IF NOT EXISTS idx_license_payments_status ON license_payments(store_id, status);
 
+-- Index legacy conserves jusqu'a 0006 (QO-07).
 CREATE INDEX IF NOT EXISTS idx_stores_referral_code ON stores(referral_code);
 CREATE INDEX IF NOT EXISTS idx_stores_referred_by ON stores(referred_by_store_id);
+CREATE INDEX IF NOT EXISTS idx_stores_referred_by_code ON stores(referred_by_code_id);
 
--- Commissions de parrainage (créditées à la validation d'un abonnement payant)
+-- 4c. Partenaires et codes de parrainage autonomes (ADR-0005 / 0005).
+-- QO-01 : taux entier 0..50, defaut 10. QO-04 : statut fige au backfill.
+CREATE TABLE IF NOT EXISTS referral_partners (
+    id TEXT PRIMARY KEY,                   -- rpart_<uuid8> ; rpart_lgc_<code> au backfill
+    name TEXT NOT NULL,                    -- 1..80 apres trim
+    whatsapp TEXT,                         -- admin-only, NULL pour 'legacy' (QO-08)
+    email TEXT,                            -- admin-only, NULL pour 'legacy'
+    note TEXT,                             -- admin-only, non journalise
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS referral_codes (
+    id TEXT PRIMARY KEY,                   -- rcode_<uuid8> ; rcode_lgc_<code> au backfill
+    code TEXT NOT NULL UNIQUE,             -- normalise [A-Z0-9]{4,16}
+    partner_id TEXT NOT NULL REFERENCES referral_partners(id) ON DELETE RESTRICT,
+    commission_rate_pct INTEGER NOT NULL DEFAULT 10 CHECK (commission_rate_pct BETWEEN 0 AND 50),
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disabled')),
+    origin TEXT NOT NULL DEFAULT 'external' CHECK (origin IN ('external', 'legacy')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (length(code) BETWEEN 4 AND 16),
+    CHECK (code NOT GLOB '*[^A-Z0-9]*')
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_referral_codes_code ON referral_codes(code);
+CREATE INDEX IF NOT EXISTS idx_referral_codes_partner ON referral_codes(partner_id);
+CREATE INDEX IF NOT EXISTS idx_referral_codes_status ON referral_codes(status);
+
+-- Commissions : code_id/partner_id et taux fige (QO-01/QO-02). Les montants
+-- et statuts existants sont preservés par la reconstruction en 0005.
+-- referrer_store_id reste present, nullable et ignore apres 0005 (QO-07).
 CREATE TABLE IF NOT EXISTS referral_credits (
     id TEXT PRIMARY KEY,
-    referrer_store_id TEXT NOT NULL,
-    referred_store_id TEXT NOT NULL,
+    code_id TEXT,
+    partner_id TEXT,
+    referred_store_id TEXT,
+    referrer_store_id TEXT,                -- LEGACY, ignore par l'applicatif apres 0005
     payment_id TEXT,
-    amount INTEGER NOT NULL DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'due',    -- 'due' | 'paid' | 'cancelled'
+    amount INTEGER NOT NULL DEFAULT 0,     -- immuable apres insertion (QO-02)
+    commission_rate_pct INTEGER NOT NULL DEFAULT 10 CHECK (commission_rate_pct BETWEEN 0 AND 50),
+    status TEXT NOT NULL DEFAULT 'due' CHECK (status IN ('due','paid','cancelled')),
     note TEXT,
-    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (referrer_store_id) REFERENCES stores(id) ON DELETE CASCADE,
     FOREIGN KEY (referred_store_id) REFERENCES stores(id) ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS idx_referral_credits_referrer ON referral_credits(referrer_store_id, status);
+CREATE INDEX IF NOT EXISTS idx_referral_credits_code_status ON referral_credits(code_id, status);
+CREATE INDEX IF NOT EXISTS idx_referral_credits_partner ON referral_credits(partner_id);
 CREATE INDEX IF NOT EXISTS idx_referral_credits_referred ON referral_credits(referred_store_id);
+CREATE INDEX IF NOT EXISTS idx_referral_credits_referrer ON referral_credits(referrer_store_id, status); -- legacy, 0006
 
 CREATE TABLE IF NOT EXISTS analytics_events (
     id TEXT PRIMARY KEY,

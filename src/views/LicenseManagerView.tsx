@@ -458,61 +458,6 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
     }
   };
 
-  const handleAssignReferralCode = async (store: Store) => {
-    setMenuOpenId(null);
-    setActionId(store.id);
-    try {
-      const result = await dbService.assignReferralCode(store.id);
-      if (result.success && result.store) {
-        setStores((current) => current.map((item) => item.id === store.id ? { ...item, ...result.store } : item));
-        toast.success(`Code parrain ${result.referralCode ?? result.store.referral_code} attribué à ${store.name}`);
-      } else {
-        toast.error(result.error ?? 'Erreur d’attribution du code parrain');
-        if (!dbService.isAdminAuthenticated()) setIsAuthenticated(false);
-      }
-    } finally {
-      setActionId(null);
-    }
-  };
-
-  const handleRevokeReferralCode = async (store: Store) => {
-    setMenuOpenId(null);
-    setActionId(store.id);
-    try {
-      const result = await dbService.revokeReferralCode(store.id);
-      if (result.success && result.store) {
-        setStores((current) => current.map((item) => item.id === store.id ? { ...item, ...result.store } : item));
-        toast.success(`Code parrain retiré pour ${store.name}`);
-      } else {
-        toast.error(result.error ?? 'Erreur de révocation');
-        if (!dbService.isAdminAuthenticated()) setIsAuthenticated(false);
-      }
-    } finally {
-      setActionId(null);
-    }
-  };
-
-  const handleMarkReferralCreditsPaid = async (store: Store) => {
-    setMenuOpenId(null);
-    setActionId(store.id);
-    try {
-      const result = await dbService.markReferralCreditsPaid(store.id);
-      if (result.success && result.store) {
-        setStores((current) => current.map((item) => item.id === store.id ? { ...item, ...result.store } : item));
-        toast.success(
-          result.markedPaid
-            ? `${result.markedPaid} commission(s) marquée(s) comme versée(s)`
-            : 'Aucune commission due pour cette boutique',
-        );
-      } else {
-        toast.error(result.error ?? 'Erreur de marquage');
-        if (!dbService.isAdminAuthenticated()) setIsAuthenticated(false);
-      }
-    } finally {
-      setActionId(null);
-    }
-  };
-
   const handleUpdateQuota = async (store: Store, newQuota: number) => {
     setActionId(store.id);
     try {
@@ -1053,20 +998,9 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                           <Copy className="w-3 h-3" />
                           {store.license_key ?? 'Sans clé'}
                         </button>
-                        {store.referral_code && (
-                          <button
-                            onClick={() => void copyText(store.referral_code ?? '', 'Code parrain copié')}
-                            className={`mt-1 inline-flex items-center gap-1 font-ledger-mono text-[11px] text-ledger-green hover:text-ledger-ink transition-colors cursor-pointer ${FOCUS}`}
-                            title="Copier le code parrain"
-                          >
-                            <Gift className="w-3 h-3" />
-                            {store.referral_code}
-                            {(store.referrals_count ?? 0) > 0 ? ` · ${store.referrals_count} filleul${(store.referrals_count ?? 0) > 1 ? 's' : ''}` : ''}
-                          </button>
-                        )}
                         {store.referred_by_name && (
                           <span className="mt-1 block text-[11px] text-ledger-muted">
-                            Parrainé par {store.referred_by_name}
+                            Filleul de {store.referred_by_name}
                           </span>
                         )}
                       </div>
@@ -1077,11 +1011,6 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                         {Number(store.amount_due) > 0 && (
                           <span className="text-[11px] text-ledger-red font-medium">
                             {formatFCFA(Number(store.amount_due))} dû
-                          </span>
-                        )}
-                        {Number(store.referral_credits_due) > 0 && (
-                          <span className="text-[11px] text-ledger-brass font-medium">
-                            {formatFCFA(Number(store.referral_credits_due))} commission due
                           </span>
                         )}
                       </div>
@@ -1193,48 +1122,6 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                                 <KeyRound className="w-4 h-4 text-ledger-muted" />
                                 Générer un nouveau PIN
                               </button>
-                              {store.referral_code ? (
-                                <>
-                                  <button
-                                    role="menuitem"
-                                    onClick={() => {
-                                      setMenuOpenId(null);
-                                      void copyText(store.referral_code ?? '', 'Code parrain copié');
-                                    }}
-                                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-10 text-sm text-left text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
-                                  >
-                                    <Gift className="w-4 h-4 text-ledger-green" />
-                                    Copier le code parrain
-                                  </button>
-                                  <button
-                                    role="menuitem"
-                                    onClick={() => void handleRevokeReferralCode(store)}
-                                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-10 text-sm text-left text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
-                                  >
-                                    <X className="w-4 h-4 text-ledger-muted" />
-                                    Retirer le code parrain
-                                  </button>
-                                </>
-                              ) : (
-                                <button
-                                  role="menuitem"
-                                  onClick={() => void handleAssignReferralCode(store)}
-                                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-10 text-sm text-left text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
-                                >
-                                  <Gift className="w-4 h-4 text-ledger-green" />
-                                  Attribuer un code parrain
-                                </button>
-                              )}
-                              {Number(store.referral_credits_due) > 0 && (
-                                <button
-                                  role="menuitem"
-                                  onClick={() => void handleMarkReferralCreditsPaid(store)}
-                                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-10 text-sm text-left text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
-                                >
-                                  <Coins className="w-4 h-4 text-ledger-brass" />
-                                  Marquer commissions versées
-                                </button>
-                              )}
                               <div className="my-1 border-t border-ledger-line" />
                               <button
                                 role="menuitem"

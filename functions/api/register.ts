@@ -59,16 +59,17 @@ export const onRequestGet = async (context: { request: Request; env: Env }) => {
   try {
     const referrer = await db
       .prepare(`
-        SELECT id, name
-        FROM stores
-        WHERE UPPER(TRIM(referral_code)) = ? AND is_active = 1
+        SELECT p.name
+        FROM referral_codes c
+        JOIN referral_partners p ON p.id = c.partner_id
+        WHERE c.code = ? AND c.status = 'active'
         LIMIT 1
       `)
       .bind(code)
-      .first() as { id: string; name?: string } | null;
+      .first() as { name?: string } | null;
 
-    if (referrer?.id) {
-      return json({ valid: true, type: "referral", referrerName: referrer.name ?? null });
+    if (referrer?.name) {
+      return json({ valid: true, type: "referral", referrerName: referrer.name });
     }
     return json({ valid: false, type: null });
   } catch {
@@ -124,24 +125,28 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
     const cleanPlan = normalizePlan(selectedPlan);
     const cleanPromo = normalizeReferralCode(promoCode);
 
-    let referrerStore: { id: string; name?: string; referral_code?: string } | null = null;
+    let referralCodeRow: { id: string; partner_name?: string } | null = null;
     if (cleanPromo && !isPromoCode(cleanPromo)) {
-      referrerStore = await db
+      referralCodeRow = await db
         .prepare(`
-          SELECT id, name, referral_code
-          FROM stores
-          WHERE UPPER(TRIM(referral_code)) = ? AND is_active = 1
+          SELECT c.id, p.name AS partner_name
+          FROM referral_codes c
+          JOIN referral_partners p ON p.id = c.partner_id
+          WHERE c.code = ? AND c.status = 'active'
           LIMIT 1
         `)
         .bind(cleanPromo)
-        .first() as { id: string; name?: string; referral_code?: string } | null;
+        .first() as { id: string; partner_name?: string } | null;
 
-      if (!referrerStore?.id) {
+      if (!referralCodeRow?.id) {
         return json({ error: "Code promo ou parrain invalide" }, 400);
       }
     }
 
-    const isReferral = Boolean(referrerStore?.id);
+    const isReferral = Boolean(referralCodeRow?.id);
+    const referralPartnerName = isReferral
+      ? String(referralCodeRow?.partner_name ?? '').trim().slice(0, 80)
+      : null;
     const isPromoValid = cleanPlan !== "decouverte" && (isPromoCode(cleanPromo) || isReferral);
     const priceDue = planPrice(cleanPlan, isPromoValid);
 
@@ -215,8 +220,12 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
 
     const pinHash = await hashPin(cleanPin, pepper);
 
-    const contactNotes = `Pays : ${cleanCountry} | Formule demandée : ${planLabel(cleanPlan)} (Dû: ${priceDue} FCFA) | Code promo/parrain : ${cleanPromo || "aucun"}${isPromoValid ? " [VALIDE]" : ""}${isReferral ? ` | Parrain : ${referrerStore?.name || referrerStore?.id}` : ""} | Contact favori : ${pref} | Email : ${cleanEmail || "N/A"}`;
-    const referredByStoreId = referrerStore?.id ?? null;
+    const contactNotes = `Pays : ${cleanCountry} | Formule demandée : ${planLabel(cleanPlan)} (Dû: ${priceDue} FCFA) | Code promo/parrain : ${cleanPromo || "aucun"}${isPromoValid ? " [VALIDE]" : ""}${isReferral ? ` | Promoteur : ${referralPartnerName || "partenaire"}` : ""} | Contact favori : ${pref} | Email : ${cleanEmail || "N/A"}`;
+    const referredByCodeId = referralCodeRow?.id ?? null;
+    const referralEligible = isReferral ? 1 : 0;
+    const referralCodeSnapshot = isReferral ? cleanPromo : null;
+    const referralPartnerNameSnapshot = isReferral ? (referralPartnerName || 'Partenaire') : null;
+    const referralGrantedAt = isReferral ? new Date().toISOString() : null;
 
     // 6. Insertion sécurisée en base D1 (avec fallback si colonnes pas encore migrées)
     const paymentStatus = priceDue > 0 ? "due" : "paid";
@@ -226,8 +235,9 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
           INSERT INTO stores (
             id, slug, name, whatsapp_number, phone_call, contact_preference, contact_email,
             country, city, quarter, license_key, pin_code, max_products, expires_at,
-            referred_by_store_id, is_active
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+            referred_by_code_id, referral_discount_eligible, referral_discount_code_snapshot,
+            referral_discount_partner_name_snapshot, referral_discount_granted_at, is_active
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         `).bind(
           storeId,
           resolvedSlug,
@@ -243,7 +253,11 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
           pinHash,
           DISCOVERY_MAX_PRODUCTS,
           expiresAt,
-          referredByStoreId,
+          referredByCodeId,
+          referralEligible,
+          referralCodeSnapshot,
+          referralPartnerNameSnapshot,
+          referralGrantedAt,
         ),
         db.prepare(`
           INSERT INTO categories (id, store_id, name, slug, sort_order)
@@ -291,8 +305,10 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
           db.prepare(`
             INSERT INTO stores (
               id, slug, name, whatsapp_number, phone_call,
-              city, quarter, license_key, pin_code, max_products, expires_at, is_active
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+              city, quarter, license_key, pin_code, max_products, expires_at,
+              referred_by_code_id, referral_discount_eligible, referral_discount_code_snapshot,
+              referral_discount_partner_name_snapshot, referral_discount_granted_at, is_active
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
           `).bind(
             storeId,
             resolvedSlug,
@@ -305,6 +321,11 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
             pinHash,
             DISCOVERY_MAX_PRODUCTS,
             expiresAt,
+            referredByCodeId,
+            referralEligible,
+            referralCodeSnapshot,
+            referralPartnerNameSnapshot,
+            referralGrantedAt,
           ),
           db.prepare(`
             INSERT INTO categories (id, store_id, name, slug, sort_order)
@@ -380,7 +401,8 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
         promoCode: cleanPromo,
         promoApplied: isPromoValid,
         referralApplied: isReferral,
-        referredByStoreId,
+        referredByCodeId,
+        referrerName: isReferral ? referralPartnerName : null,
         priceDue,
       },
       201,

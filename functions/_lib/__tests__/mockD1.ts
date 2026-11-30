@@ -10,6 +10,8 @@ export interface MockD1Options {
   license_payments?: any[];
   analytics_events?: any[];
   referral_credits?: any[];
+  referral_partners?: any[];
+  referral_codes?: any[];
 }
 
 export function createMockD1(initial: MockD1Options = {}) {
@@ -24,6 +26,8 @@ export function createMockD1(initial: MockD1Options = {}) {
   const licensePayments = [...(initial.license_payments || [])];
   const analyticsEvents = [...(initial.analytics_events || [])];
   const referralCredits = [...(initial.referral_credits || [])];
+  const referralPartners = [...(initial.referral_partners || [])];
+  const referralCodes = [...(initial.referral_codes || [])];
 
   function latest(records: any[]): any {
     return [...records].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).pop() || null;
@@ -39,16 +43,6 @@ export function createMockD1(initial: MockD1Options = {}) {
     const latestPayment = latest([...paid, ...due]);
     const latestLicense = latest(licenses.filter((license) => license.store_id === storeId));
     const productsCount = products.filter((product) => product.store_id === storeId).length;
-    const referrer = st.referred_by_store_id
-      ? stores.find((candidate) => candidate.id === st.referred_by_store_id)
-      : null;
-    const referralsCount = stores.filter((candidate) => candidate.referred_by_store_id === storeId).length;
-    const referralCreditsDue = referralCredits
-      .filter((credit) => credit.referrer_store_id === storeId && credit.status === 'due')
-      .reduce((total, credit) => total + (Number(credit.amount) || 0), 0);
-    const hasPaidLicense = paid.length > 0;
-    const hasReferralCredit = referralCredits.some((credit) => credit.referred_store_id === storeId);
-    const referralDiscountAvailable = Boolean(st.referred_by_store_id) && !hasPaidLicense && !hasReferralCredit ? 1 : 0;
     return {
       ...st,
       current_products_count: productsCount,
@@ -56,10 +50,8 @@ export function createMockD1(initial: MockD1Options = {}) {
       amount_due: amountDue,
       plan: latestPayment?.plan ?? (Number(st.max_products) >= 999 ? 'premium' : Number(st.max_products) > 8 ? 'pro' : 'decouverte'),
       license_status: latestLicense?.status ?? null,
-      referrals_count: referralsCount,
-      referral_credits_due: referralCreditsDue,
-      referred_by_name: referrer?.name ?? null,
-      referral_discount_available: referralDiscountAvailable,
+      referred_by_name: st.referral_discount_partner_name_snapshot ?? null,
+      referral_discount_available: Number(st.referral_discount_eligible) === 1 && Number(st.referral_discount_used) === 0 ? 1 : 0,
     };
   }
 
@@ -112,34 +104,72 @@ export function createMockD1(initial: MockD1Options = {}) {
           const phone = params[0];
           return stores.find((s) => s.whatsapp_number === phone) || null;
         }
-        if (norm.includes('from stores where upper(trim(referral_code))') && norm.includes('is_active = 1')) {
-          const code = String(params[0] ?? '').trim().toUpperCase();
-          return stores.find((s) => String(s.referral_code ?? '').trim().toUpperCase() === code && Number(s.is_active ?? 1) === 1) || null;
+        if (norm.includes('from referral_codes c') && norm.includes('join referral_partners p') && norm.includes('c.id = ?')) {
+          const id = String(params[0] ?? '');
+          const codeRow = referralCodes.find((item) => item.id === id);
+          if (!codeRow) return null;
+          const partner = referralPartners.find((item) => item.id === codeRow.partner_id);
+          return {
+            ...codeRow,
+            partner_id: partner?.id ?? null,
+            partner_name: partner?.name ?? null,
+            partner_whatsapp: partner?.whatsapp ?? null,
+            partner_email: partner?.email ?? null,
+            partner_note: partner?.note ?? null,
+            referrals_count: stores.filter((store) => store.referred_by_code_id === codeRow.id).length,
+            credits_due: referralCredits
+              .filter((credit) => credit.code_id === codeRow.id && credit.status === 'due')
+              .reduce((sum, credit) => sum + (Number(credit.amount) || 0), 0),
+            credits_paid: referralCredits
+              .filter((credit) => credit.code_id === codeRow.id && credit.status === 'paid')
+              .reduce((sum, credit) => sum + (Number(credit.amount) || 0), 0),
+          };
         }
-        if (norm.includes('from stores where upper(trim(referral_code))')) {
+        if (norm.includes('from referral_codes c') && norm.includes('join referral_partners p')) {
           const code = String(params[0] ?? '').trim().toUpperCase();
-          return stores.find((s) => String(s.referral_code ?? '').trim().toUpperCase() === code) || null;
+          const row = referralCodes.find((item) => String(item.code ?? '').toUpperCase() === code && item.status === 'active');
+          if (!row) return null;
+          const partner = referralPartners.find((item) => item.id === row.partner_id);
+          return { id: row.id, name: partner?.name ?? null, partner_name: partner?.name ?? null };
         }
-        if (norm.includes('select id from stores where upper(trim(referral_code))')) {
+        if (norm.includes('from referral_codes c') && norm.includes('c.id = ?')) {
+          const id = String(params[0] ?? '');
+          const row = referralCodes.find((item) => item.id === id);
+          if (!row) return null;
+          return {
+            code_id: row.id,
+            id: row.id,
+            partner_id: row.partner_id,
+            commission_rate_pct: Number(row.commission_rate_pct) || 0,
+          };
+        }
+        if (norm.includes('from referral_codes where code = ?')) {
           const code = String(params[0] ?? '').trim().toUpperCase();
-          const st = stores.find((s) => String(s.referral_code ?? '').trim().toUpperCase() === code);
-          return st ? { id: st.id } : null;
+          return referralCodes.find((item) => String(item.code ?? '').toUpperCase() === code) || null;
+        }
+        if (norm.includes('from referral_codes where id = ?')) {
+          const id = String(params[0] ?? '');
+          return referralCodes.find((item) => item.id === id) || null;
+        }
+        if (norm.includes('from referral_partners where id = ?')) {
+          const id = String(params[0] ?? '');
+          return referralPartners.find((item) => item.id === id) || null;
         }
         if (norm.includes('from license_payments where store_id = ? and status = \'paid\'')) {
           const storeId = params[0];
           return licensePayments.find((p) => p.store_id === storeId && p.status === 'paid') || null;
         }
-        if (norm.includes('from stores where referred_by_store_id = ?') && norm.includes('count(*)')) {
-          const referrerId = params[0];
-          return { total: stores.filter((s) => s.referred_by_store_id === referrerId).length };
+        if (norm.includes('from stores where referred_by_code_id = ?') && norm.includes('count(*)')) {
+          const codeId = params[0];
+          return { total: stores.filter((s) => s.referred_by_code_id === codeId).length };
         }
-        if (norm.includes('from referral_credits where referrer_store_id = ?')) {
-          const referrerId = params[0];
+        if (norm.includes('from referral_credits where code_id = ?') && norm.includes('credits_due')) {
+          const codeId = params[0];
           const creditsDue = referralCredits
-            .filter((c) => c.referrer_store_id === referrerId && c.status === 'due')
+            .filter((c) => c.code_id === codeId && c.status === 'due')
             .reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
           const creditsPaid = referralCredits
-            .filter((c) => c.referrer_store_id === referrerId && c.status === 'paid')
+            .filter((c) => c.code_id === codeId && c.status === 'paid')
             .reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
           return { credits_due: creditsDue, credits_paid: creditsPaid };
         }
@@ -213,6 +243,45 @@ export function createMockD1(initial: MockD1Options = {}) {
           });
           return { results: matched };
         }
+        if (norm.includes('from referral_codes c') && norm.includes('join referral_partners p')) {
+          const results = referralCodes.map((code) => {
+            const partner = referralPartners.find((item) => item.id === code.partner_id);
+            const referrals = stores.filter((store) => store.referred_by_code_id === code.id).length;
+            const creditsDue = referralCredits
+              .filter((credit) => credit.code_id === code.id && credit.status === 'due')
+              .reduce((sum, credit) => sum + (Number(credit.amount) || 0), 0);
+            const creditsPaid = referralCredits
+              .filter((credit) => credit.code_id === code.id && credit.status === 'paid')
+              .reduce((sum, credit) => sum + (Number(credit.amount) || 0), 0);
+            return {
+              ...code,
+              partner_id: partner?.id,
+              partner_name: partner?.name ?? null,
+              partner_whatsapp: partner?.whatsapp ?? null,
+              partner_email: partner?.email ?? null,
+              partner_note: partner?.note ?? null,
+              referrals_count: referrals,
+              credits_due: creditsDue,
+              credits_paid: creditsPaid,
+            };
+          });
+          return { results };
+        }
+        if (norm.includes('from stores where referred_by_code_id = ?')) {
+          const codeId = params[0];
+          return { results: stores.filter((store) => store.referred_by_code_id === codeId) };
+        }
+        if (norm.includes('from referral_credits rc') && norm.includes('left join stores')) {
+          const codeId = params[0];
+          return {
+            results: referralCredits
+              .filter((credit) => credit.code_id === codeId)
+              .map((credit) => ({
+                ...credit,
+                store_name: stores.find((store) => store.id === credit.referred_store_id)?.name ?? null,
+              })),
+          };
+        }
         if (norm.includes('from analytics_events') && norm.includes('group by')) {
           const groupByCampaign = norm.includes('group by campaign');
           const keyField = groupByCampaign ? 'campaign' : 'event';
@@ -280,7 +349,7 @@ export function createMockD1(initial: MockD1Options = {}) {
         if (norm.includes('insert into stores')) {
           const hasCountry = norm.includes('country');
           const hasPref = norm.includes('contact_preference');
-          const hasReferredBy = norm.includes('referred_by_store_id');
+          const hasReferredByCode = norm.includes('referred_by_code_id');
           const storeObj: any = {
             id: params[0],
             slug: params[1],
@@ -296,23 +365,17 @@ export function createMockD1(initial: MockD1Options = {}) {
             pin_code: hasCountry ? params[11] : (hasPref ? params[10] : params[8]),
             max_products: hasCountry ? params[12] : (hasPref ? params[11] : params[9]),
             expires_at: hasCountry ? params[13] : (hasPref ? params[12] : params[10]),
-            referred_by_store_id: hasReferredBy
-              ? (hasCountry ? params[14] : (hasPref ? params[13] : params[11]))
-              : null,
+            referred_by_code_id: hasReferredByCode ? params[14] : null,
+            referral_discount_eligible: hasReferredByCode ? Number(params[15]) || 0 : 0,
+            referral_discount_code_snapshot: hasReferredByCode ? params[16] ?? null : null,
+            referral_discount_partner_name_snapshot: hasReferredByCode ? params[17] ?? null : null,
+            referral_discount_granted_at: hasReferredByCode ? params[18] ?? null : null,
+            referral_discount_used: hasReferredByCode ? Number(params[15]) || 0 : 0,
             referral_code: null,
             is_active: 1,
           };
           stores.push(storeObj);
           return { success: true };
-        }
-        if (norm.includes('update stores set expires_at = ?, max_products')) {
-          const [expiresAt, maxProducts, id] = params;
-          const st = stores.find((s) => s.id === id);
-          if (st) {
-            st.expires_at = expiresAt;
-            st.max_products = maxProducts;
-          }
-          return { success: true, meta: { changes: 1 } };
         }
         if (norm.includes('update licenses set expires_at')) {
           const [expiresAt, maxProducts, duration, pricePaid, status, notes, storeId] = params;
@@ -455,6 +518,20 @@ export function createMockD1(initial: MockD1Options = {}) {
           if (st) st.pin_code = pinHash;
           return { success: true };
         }
+        if (norm.includes('update stores set expires_at = ?, max_products')) {
+          const expiresAt = params[0];
+          const maxProducts = params[1];
+          const id = params[params.length - 1];
+          const st = stores.find((s) => s.id === id);
+          if (st) {
+            st.expires_at = expiresAt;
+            st.max_products = maxProducts;
+            if (norm.includes('referral_discount_used')) {
+              st.referral_discount_used = params[2];
+            }
+          }
+          return { success: true };
+        }
         if (norm.includes('update stores set expires_at')) {
           const [expiresAt, id] = params;
           const st = stores.find((s) => s.id === id);
@@ -467,26 +544,79 @@ export function createMockD1(initial: MockD1Options = {}) {
           if (st) st.is_active = active;
           return { success: true };
         }
-        if (norm.includes('update stores set referral_code = null')) {
-          const id = params[0];
-          const st = stores.find((s) => s.id === id);
-          if (st) st.referral_code = null;
-          return { success: true, meta: { changes: st ? 1 : 0 } };
+        if (norm.includes('insert into referral_partners')) {
+          const [id, name, whatsapp, email, note] = params;
+          referralPartners.push({ id, name, whatsapp: whatsapp ?? null, email: email ?? null, note: note ?? null, created_at: new Date().toISOString() });
+          return { success: true, meta: { changes: 1 } };
         }
-        if (norm.includes('update stores set referral_code')) {
-          const [code, id] = params;
-          const st = stores.find((s) => s.id === id);
-          if (st) st.referral_code = code;
-          return { success: true, meta: { changes: st ? 1 : 0 } };
+        if (norm.includes('insert into referral_codes')) {
+          const [id, code, partnerId, rate, status, origin] = params;
+          referralCodes.push({ id, code, partner_id: partnerId, commission_rate_pct: Number(rate) || 0, status: status ?? 'active', origin: origin ?? 'external', created_at: new Date().toISOString() });
+          return { success: true, meta: { changes: 1 } };
+        }
+        if (norm.includes('update referral_codes') && norm.includes('commission_rate_pct')) {
+          const [rate, id] = params;
+          const code = referralCodes.find((item) => item.id === id);
+          if (code) code.commission_rate_pct = Number(rate) || 0;
+          return { success: true, meta: { changes: code ? 1 : 0 } };
+        }
+        if (norm.includes('update referral_codes') && norm.includes('status')) {
+          const [status, id] = params;
+          const code = referralCodes.find((item) => item.id === id);
+          if (code) code.status = status;
+          return { success: true, meta: { changes: code ? 1 : 0 } };
+        }
+        if (norm.includes('update referral_partners')) {
+          const [name, whatsapp, email, note, id] = params;
+          const partner = referralPartners.find((item) => item.id === id);
+          if (partner) Object.assign(partner, { name, whatsapp, email, note });
+          return { success: true, meta: { changes: partner ? 1 : 0 } };
+        }
+        if (norm.includes('delete from referral_credits') && norm.includes('code_id')) {
+          const codeId = params[0];
+          let changes = 0;
+          for (let idx = referralCredits.length - 1; idx >= 0; idx -= 1) {
+            if (referralCredits[idx].code_id === codeId) {
+              referralCredits.splice(idx, 1);
+              changes += 1;
+            }
+          }
+          return { success: true, meta: { changes } };
+        }
+        if (norm.includes('update stores set referred_by_code_id = null')) {
+          const codeId = params[0];
+          let changes = 0;
+          stores.forEach((st) => {
+            if (st.referred_by_code_id === codeId) {
+              st.referred_by_code_id = null;
+              changes += 1;
+            }
+          });
+          return { success: true, meta: { changes } };
+        }
+        if (norm.includes('delete from referral_codes')) {
+          const id = params[0];
+          const idx = referralCodes.findIndex((item) => item.id === id);
+          if (idx >= 0) referralCodes.splice(idx, 1);
+          return { success: true, meta: { changes: idx >= 0 ? 1 : 0 } };
+        }
+        if (norm.includes('delete from referral_partners')) {
+          const id = params[0];
+          const idx = referralPartners.findIndex((item) => item.id === id);
+          if (idx >= 0) referralPartners.splice(idx, 1);
+          return { success: true, meta: { changes: idx >= 0 ? 1 : 0 } };
         }
         if (norm.includes('insert into referral_credits')) {
-          const [id, referrerStoreId, referredStoreId, paymentId, amount, note] = params;
+          const [id, codeId, partnerId, referredStoreId, amount, rate, note] = params;
           referralCredits.push({
             id,
-            referrer_store_id: referrerStoreId,
+            code_id: codeId,
+            partner_id: partnerId,
             referred_store_id: referredStoreId,
-            payment_id: paymentId,
+            referrer_store_id: null,
+            payment_id: null,
             amount: Number(amount) || 0,
+            commission_rate_pct: Number(rate) || 0,
             status: 'due',
             note,
             created_at: new Date().toISOString(),
@@ -494,10 +624,10 @@ export function createMockD1(initial: MockD1Options = {}) {
           return { success: true, meta: { changes: 1 } };
         }
         if (norm.includes('update referral_credits') && norm.includes("status = 'paid'")) {
-          const referrerId = params[0];
+          const codeId = params[0];
           let changes = 0;
           referralCredits.forEach((credit) => {
-            if (credit.referrer_store_id === referrerId && credit.status === 'due') {
+            if (credit.code_id === codeId && credit.status === 'due') {
               credit.status = 'paid';
               changes += 1;
             }
@@ -531,6 +661,8 @@ export function createMockD1(initial: MockD1Options = {}) {
     licensePayments,
     analyticsEvents,
     referralCredits,
+    referralPartners,
+    referralCodes,
     prepare(sql: string) {
       return createStatement(sql);
     },

@@ -1,4 +1,4 @@
-import { Store, Product, Category, InAppNotification } from '../types';
+import { Store, Product, Category, InAppNotification, ReferralCodeSummary, ReferralCodeDetail } from '../types';
 import type { PlanId } from '../utils/plans';
 
 // ============================================================
@@ -27,6 +27,15 @@ export interface CreatedStoreAccess {
   plan?: PlanId;
   pricePaid?: number;
   promoApplied?: boolean;
+}
+
+export interface CreateReferralCodePayload {
+  partnerName: string;
+  code?: string;
+  commissionRatePct?: number;
+  whatsapp?: string | null;
+  email?: string | null;
+  note?: string | null;
 }
 
 export interface AdminAnalytics {
@@ -745,64 +754,90 @@ class DatabaseService {
     }
   }
 
-  async assignReferralCode(
-    storeId: string,
-    referralCode?: string,
-  ): Promise<{ success: boolean; store?: Store; referralCode?: string; error?: string }> {
+  async listReferralCodes(): Promise<{ success: boolean; codes: ReferralCodeSummary[]; error?: string }> {
     try {
-      const res = await fetch(`${API_BASE}/admin/licenses`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          storeId,
-          action: 'assignReferralCode',
-          ...(referralCode ? { referralCode } : {}),
-        }),
+      const res = await fetch(`${API_BASE}/admin/referral-codes`);
+      const data = await parseJson(res);
+      if (res.status === 401) this.clearAdminKey();
+      return res.ok
+        ? { success: true, codes: data.codes ?? [] }
+        : { success: false, codes: [], error: data.error ?? 'Erreur de chargement des codes' };
+    } catch {
+      return { success: false, codes: [], error: 'Erreur réseau' };
+    }
+  }
+
+  async createReferralCode(payload: CreateReferralCodePayload): Promise<{ success: boolean; code?: ReferralCodeDetail; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/admin/referral-codes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
       const data = await parseJson(res);
       if (res.status === 401) this.clearAdminKey();
       return res.ok
-        ? { success: true, store: data.store, referralCode: data.referralCode }
-        : { success: false, error: data.error ?? 'Erreur d’attribution du code parrain' };
+        ? { success: true, code: data.code }
+        : { success: false, error: data.error ?? 'Erreur de création du code' };
     } catch {
       return { success: false, error: 'Erreur réseau' };
     }
   }
 
-  async revokeReferralCode(storeId: string): Promise<{ success: boolean; store?: Store; error?: string }> {
+  async getReferralCode(codeId: string): Promise<{ success: boolean; code?: ReferralCodeDetail; error?: string }> {
     try {
-      const res = await fetch(`${API_BASE}/admin/licenses`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ storeId, action: 'revokeReferralCode' }),
-      });
+      const res = await fetch(`${API_BASE}/admin/referral-codes/${encodeURIComponent(codeId)}`);
       const data = await parseJson(res);
       if (res.status === 401) this.clearAdminKey();
       return res.ok
-        ? { success: true, store: data.store }
-        : { success: false, error: data.error ?? 'Erreur de révocation du code parrain' };
+        ? { success: true, code: data.code }
+        : { success: false, error: data.error ?? 'Code introuvable' };
     } catch {
       return { success: false, error: 'Erreur réseau' };
     }
   }
 
-  async markReferralCreditsPaid(storeId: string): Promise<{ success: boolean; store?: Store; markedPaid?: number; error?: string }> {
+  async updateReferralCode(codeId: string, payload: unknown): Promise<{ success: boolean; code?: ReferralCodeDetail; error?: string }> {
     try {
-      const res = await fetch(`${API_BASE}/admin/licenses`, {
+      const res = await fetch(`${API_BASE}/admin/referral-codes/${encodeURIComponent(codeId)}`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ storeId, action: 'markReferralCreditsPaid' }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
       const data = await parseJson(res);
       if (res.status === 401) this.clearAdminKey();
       return res.ok
-        ? { success: true, store: data.store, markedPaid: data.markedPaid }
+        ? { success: true, code: data.code }
+        : { success: false, error: data.error ?? 'Erreur de mise à jour du code' };
+    } catch {
+      return { success: false, error: 'Erreur réseau' };
+    }
+  }
+
+  async deleteReferralCode(codeId: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/admin/referral-codes/${encodeURIComponent(codeId)}`, {
+        method: 'DELETE',
+      });
+      const data = await parseJson(res);
+      if (res.status === 401) this.clearAdminKey();
+      return res.ok
+        ? { success: true }
+        : { success: false, error: data.error ?? 'Erreur de suppression du code' };
+    } catch {
+      return { success: false, error: 'Erreur réseau' };
+    }
+  }
+
+  async markReferralCreditsPaid(codeId: string): Promise<{ success: boolean; markedPaid?: number; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/admin/referral-codes/${encodeURIComponent(codeId)}/mark-paid`, {
+        method: 'POST',
+      });
+      const data = await parseJson(res);
+      if (res.status === 401) this.clearAdminKey();
+      return res.ok
+        ? { success: true, markedPaid: data.markedPaid }
         : { success: false, error: data.error ?? 'Erreur de marquage des commissions' };
     } catch {
       return { success: false, error: 'Erreur réseau' };
@@ -823,31 +858,6 @@ class DatabaseService {
       };
     } catch {
       return { valid: false, type: null };
-    }
-  }
-
-  async getMerchantReferralStats(): Promise<{
-    success: boolean;
-    referralCode: string | null;
-    referralsCount: number;
-    creditsDue: number;
-    creditsPaid: number;
-  }> {
-    try {
-      const res = await fetch(`${API_BASE}/merchant/referral`);
-      const data = await parseJson(res);
-      if (!res.ok || !data.success) {
-        return { success: false, referralCode: null, referralsCount: 0, creditsDue: 0, creditsPaid: 0 };
-      }
-      return {
-        success: true,
-        referralCode: data.referralCode ?? null,
-        referralsCount: Number(data.referralsCount) || 0,
-        creditsDue: Number(data.creditsDue) || 0,
-        creditsPaid: Number(data.creditsPaid) || 0,
-      };
-    } catch {
-      return { success: false, referralCode: null, referralsCount: 0, creditsDue: 0, creditsPaid: 0 };
     }
   }
 

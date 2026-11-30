@@ -26,12 +26,49 @@ export interface Store {
   amount_due?: number;
   plan?: 'decouverte' | 'pro' | 'premium';
   license_status?: string;
-  referral_code?: string | null;
-  referred_by_store_id?: string | null;
-  referred_by_name?: string | null;
-  referrals_count?: number;
-  referral_credits_due?: number;
+  referred_by_code_id?: string | null;
+  referral_discount_eligible?: number;
+  referral_discount_code_snapshot?: string | null;
+  referral_discount_partner_name_snapshot?: string | null;
+  referral_discount_granted_at?: string | null;
+  referral_discount_used?: number;
   referral_discount_available?: boolean | number;
+  referred_by_name?: string | null;
+}
+
+export interface ReferralCodeSummary {
+  id: string;
+  code: string;
+  partnerName: string;
+  commissionRatePct: number;
+  status: 'active' | 'disabled';
+  origin: 'external' | 'legacy';
+  referralsCount: number;
+  creditsDue: number;
+  creditsPaid: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReferralCodeDetail extends ReferralCodeSummary {
+  partner: {
+    id: string;
+    name: string;
+    whatsapp: string | null;
+    email: string | null;
+    note: string | null;
+  };
+  filleuls: { storeId: string; storeName: string; createdAt: string }[];
+  credits: {
+    id: string;
+    referredStoreId: string | null;
+    storeName: string | null;
+    amount: number;
+    commissionRatePct: number;
+    status: 'due' | 'paid' | 'cancelled';
+    note: string;
+    createdAt: string;
+  }[];
 }
 
 export interface Category {
@@ -82,4 +119,4 @@ export interface InAppNotification {
   isRead?: boolean;
 }
 
-export type ViewMode = 'landing' | 'register' | 'storefront' | 'merchant' | 'admin' | 'print-poster' | 'terms' | 'privacy' | 'not-found';
+export type ViewMode = 'landing' | 'register' | 'storefront' | 'merchant' | 'admin' | 'referrals' | 'print-poster' | 'terms' | 'privacy' | 'not-found';

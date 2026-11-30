@@ -7,6 +7,7 @@ import { StorefrontView } from './views/StorefrontView';
 import { StorefrontSkeleton } from './components/StorefrontSkeleton';
 import { NotFoundView } from './views/NotFoundView';
 import { LegalView } from './views/LegalView';
+import { ReferralCodesView } from './views/ReferralCodesView';
 
 const MerchantDashboardView = lazy(() =>
   import('./views/MerchantDashboardView').then((module) => ({ default: module.MerchantDashboardView })),
@@ -39,6 +40,7 @@ function viewFromPath(): ViewMode {
     return 'landing';
   }
   if (path === '/karis-hq') return 'admin';
+  if (path === '/codes-parrainage') return 'referrals';
   if (path === '/creer-boutique' || path === '/register') return 'register';
   if (path === '/merchant' || path.startsWith('/merchant/')) return 'merchant';
   if (path.startsWith('/boutique/')) return 'storefront';
@@ -340,6 +342,17 @@ export const App: React.FC = () => {
       return;
     }
 
+    if (view === 'referrals') {
+      setCurrentView('referrals');
+      window.history.pushState({}, '', '/codes-parrainage');
+      updatePageSeo({
+        title: 'Codes partenaires — Administration VitrineExpress',
+        description: 'Gestion des codes de parrainage VitrineExpress.',
+        canonicalPath: '/codes-parrainage',
+      });
+      return;
+    }
+
     if (view === 'not-found') {
       setCurrentView('not-found');
       updatePageSeo({
@@ -522,6 +535,7 @@ export const App: React.FC = () => {
 
       {currentView === 'terms' && <LegalView kind="terms" onGoHome={() => navigate('landing')} />}
       {currentView === 'privacy' && <LegalView kind="privacy" onGoHome={() => navigate('landing')} />}
+      {currentView === 'referrals' && <ReferralCodesView onBack={() => navigate('admin')} />}
 
       <Suspense fallback={<ViewFallback />}>
         {currentView === 'register' && (

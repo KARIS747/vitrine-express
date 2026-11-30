@@ -61,11 +61,20 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Language Switcher */}
           <LanguageSwitcher variant="navbar" />
 
-          {currentView === 'admin' && (
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              {t.nav.admin}
-            </span>
+          {(currentView === 'admin' || currentView === 'referrals') && (
+            <>
+              <button
+                onClick={() => onNavigate(currentView === 'referrals' ? 'admin' : 'referrals')}
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-ink-200 text-ink-700 text-[11px] font-semibold hover:bg-warm-100 transition-colors cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                {currentView === 'referrals' ? t.nav.admin : 'Codes partenaires'}
+              </button>
+              <span className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                {t.nav.admin}
+              </span>
+            </>
           )}
 
           <button

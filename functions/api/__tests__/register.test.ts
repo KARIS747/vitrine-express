@@ -213,16 +213,11 @@ describe('Register API: POST /api/register', () => {
     expect(body.store.slug).toMatch(/^boutique-elegance-\d+/);
   });
 
-  it('registers store with valid referral code, applies 1st year promo, and links referrer', async () => {
-    const referrer = {
-      id: 'store_parrain',
-      name: 'Boutique Parrain',
-      slug: 'boutique-parrain',
-      whatsapp_number: '237690000001',
-      referral_code: 'REFPAR77',
-      is_active: 1,
-    };
-    const db = createMockD1({ stores: [referrer] });
+  it('registers store with valid referral code, applies 1st year promo, and snapshots the partner', async () => {
+    const db = createMockD1({
+      referral_partners: [{ id: 'rpart_1', name: 'Association des vendeurs' }],
+      referral_codes: [{ id: 'rcode_1', code: 'REFPAR77', partner_id: 'rpart_1', commission_rate_pct: 12, status: 'active', origin: 'external' }],
+    });
     const req = createRequest({
       ...basePayload,
       selectedPlan: 'pro',
@@ -234,22 +229,20 @@ describe('Register API: POST /api/register', () => {
     const body = await res.json();
     expect(body.referralApplied).toBe(true);
     expect(body.promoApplied).toBe(true);
-    expect(body.referredByStoreId).toBe('store_parrain');
+    expect(body.referredByCodeId).toBe('rcode_1');
+    expect(body.referrerName).toBe('Association des vendeurs');
     expect(body.priceDue).toBe(5000);
     const created = db.stores.find((s: any) => s.id === body.store.id);
-    expect(created.referred_by_store_id).toBe('store_parrain');
+    expect(created.referred_by_code_id).toBe('rcode_1');
+    expect(created.referral_discount_partner_name_snapshot).toBe('Association des vendeurs');
+    expect(created.referral_discount_eligible).toBe(1);
   });
 
-  it('rejects with 400 when referral code does not exist or belongs to a suspended store', async () => {
-    const suspendedReferrer = {
-      id: 'store_susp',
-      name: 'Suspendue',
-      slug: 'suspendue',
-      whatsapp_number: '237690000002',
-      referral_code: 'REFSUSP1',
-      is_active: 0,
-    };
-    const db = createMockD1({ stores: [suspendedReferrer] });
+  it('rejects with 400 when referral code does not exist or is disabled', async () => {
+    const db = createMockD1({
+      referral_partners: [{ id: 'rpart_2', name: 'Partenaire suspendu' }],
+      referral_codes: [{ id: 'rcode_2', code: 'REFSUSP1', partner_id: 'rpart_2', commission_rate_pct: 10, status: 'disabled', origin: 'legacy' }],
+    });
 
     const resUnknown = await onRequestPost({
       request: createRequest({ ...basePayload, selectedPlan: 'pro', promoCode: 'REF99999' }),
@@ -257,23 +250,18 @@ describe('Register API: POST /api/register', () => {
     });
     expect(resUnknown.status).toBe(400);
 
-    const resSuspended = await onRequestPost({
+    const resDisabled = await onRequestPost({
       request: createRequest({ ...basePayload, selectedPlan: 'pro', promoCode: 'REFSUSP1' }),
       env: { DB: db, PIN_PEPPER },
     });
-    expect(resSuspended.status).toBe(400);
+    expect(resDisabled.status).toBe(400);
   });
 
   it('validates promo and referral codes via GET /api/register?code=...', async () => {
-    const referrer = {
-      id: 'store_parrain',
-      name: 'Boutique Parrain',
-      slug: 'boutique-parrain',
-      whatsapp_number: '237690000001',
-      referral_code: 'REFACTIVE',
-      is_active: 1,
-    };
-    const db = createMockD1({ stores: [referrer] });
+    const db = createMockD1({
+      referral_partners: [{ id: 'rpart_3', name: 'Boutique Parrain' }],
+      referral_codes: [{ id: 'rcode_3', code: 'REFACTIVE', partner_id: 'rpart_3', commission_rate_pct: 10, status: 'active', origin: 'external' }],
+    });
 
     const resPromo = await onRequestGet({
       request: new Request('http://localhost/api/register?code=VIP237'),

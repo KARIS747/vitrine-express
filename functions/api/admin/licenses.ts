@@ -23,12 +23,7 @@ import {
   proratedPrice,
   type PlanId,
 } from "../../_lib/plans";
-import {
-  calculateRenewalExpectedAmount,
-  generateReferralCode,
-  normalizeReferralCode,
-  referralCommission,
-} from "../../_lib/referral";
+import { calculateRenewalExpectedAmount, referralCommission } from "../../_lib/referral";
 
 type Env = SecurityEnv;
 
@@ -87,55 +82,20 @@ const STORE_SELECT = `
       END
     ) AS plan,
     (SELECT l.status FROM licenses l WHERE l.store_id = s.id ORDER BY l.created_at DESC LIMIT 1) AS license_status,
-    (SELECT COUNT(*) FROM stores child WHERE child.referred_by_store_id = s.id) AS referrals_count,
-    COALESCE(
-      (SELECT SUM(rc.amount) FROM referral_credits rc WHERE rc.referrer_store_id = s.id AND rc.status = 'due'),
-      0
-    ) AS referral_credits_due,
-    (SELECT ref.name FROM stores ref WHERE ref.id = s.referred_by_store_id) AS referred_by_name,
+    s.referral_discount_partner_name_snapshot AS referred_by_name,
     CASE
-      WHEN s.referred_by_store_id IS NOT NULL
-        AND NOT EXISTS (SELECT 1 FROM license_payments lp WHERE lp.store_id = s.id AND lp.status = 'paid')
-        AND NOT EXISTS (SELECT 1 FROM referral_credits rc WHERE rc.referred_store_id = s.id)
+      WHEN COALESCE(s.referral_discount_eligible, 0) = 1 AND COALESCE(s.referral_discount_used, 0) = 0
       THEN 1 ELSE 0
     END AS referral_discount_available
   FROM stores s
 `;
 
-async function ensureUniqueReferralCode(db: any, preferred?: string): Promise<string> {
-  const requested = normalizeReferralCode(preferred);
-  if (requested) {
-    if (isPromoCode(requested)) {
-      throw new Error("Ce code est réservé aux promotions globales");
-    }
-    const clash = await db
-      .prepare(`SELECT id FROM stores WHERE UPPER(TRIM(referral_code)) = ? LIMIT 1`)
-      .bind(requested)
-      .first();
-    if (clash) {
-      throw new Error("Ce code parrain est déjà attribué");
-    }
-    return requested;
-  }
-
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const candidate = generateReferralCode();
-    const clash = await db
-      .prepare(`SELECT id FROM stores WHERE UPPER(TRIM(referral_code)) = ? LIMIT 1`)
-      .bind(candidate)
-      .first();
-    if (!clash) return candidate;
-  }
-  throw new Error("Impossible de générer un code parrain unique");
-}
-
 async function creditReferralOnPayment(
   db: any,
   params: { store: any; amountPaid: number; paymentNote: string },
 ) {
-  const referrerId = String(params.store.referred_by_store_id ?? "").trim();
-  const commission = referralCommission(params.amountPaid);
-  if (!referrerId || commission <= 0) return null;
+  const codeId = String(params.store.referred_by_code_id ?? "").trim();
+  if (!codeId) return null;
 
   const alreadyCredited = await db
     .prepare(`SELECT id FROM referral_credits WHERE referred_store_id = ? LIMIT 1`)
@@ -143,25 +103,35 @@ async function creditReferralOnPayment(
     .first();
   if (alreadyCredited) return null;
 
-  const referrer = await db
-    .prepare(`SELECT id, name, referral_code FROM stores WHERE id = ?`)
-    .bind(referrerId)
-    .first();
-  if (!referrer) return null;
+  const codeRow = await db
+    .prepare(`
+      SELECT c.id AS code_id, c.partner_id, c.commission_rate_pct
+      FROM referral_codes c
+      WHERE c.id = ?
+      LIMIT 1
+    `)
+    .bind(codeId)
+    .first() as { code_id: string; partner_id: string; commission_rate_pct: number } | null;
+  if (!codeRow) return null;
+
+  const ratePct = Number(codeRow.commission_rate_pct) || 0;
+  const commission = referralCommission(params.amountPaid, ratePct);
+  if (commission <= 0) return null;
 
   const creditId = `refc_${crypto.randomUUID().slice(0, 8)}`;
-  const note = `Commission 10% sur règlement de ${params.store.name} (${params.amountPaid} FCFA)${params.paymentNote ? ` | ${params.paymentNote}` : ""}`;
+  const note = `Commission ${ratePct}% sur règlement de ${params.store.name} (${params.amountPaid} FCFA)${params.paymentNote ? ` | ${params.paymentNote}` : ""}`;
 
   await db
     .prepare(`
       INSERT INTO referral_credits (
-        id, referrer_store_id, referred_store_id, payment_id, amount, status, note
-      ) VALUES (?, ?, ?, ?, ?, 'due', ?)
+        id, code_id, partner_id, referred_store_id, referrer_store_id, payment_id,
+        amount, commission_rate_pct, status, note
+      ) VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, 'due', ?)
     `)
-    .bind(creditId, referrerId, params.store.id, null, commission, note)
+    .bind(creditId, codeRow.code_id, codeRow.partner_id, params.store.id, commission, ratePct, note)
     .run();
 
-  return { creditId, referrerId, amount: commission };
+  return { creditId, partnerId: codeRow.partner_id, amount: commission, ratePct };
 }
 
 async function getStoreWithCount(db: any, storeId: string) {
@@ -434,23 +404,10 @@ export const onRequestPatch = async (context: { request: Request; env: Env }) =>
       const plan = resolvePlan(body.plan, store.max_products);
       const months = clampMonths(body.additionalMonths);
       const hasGlobalPromo = plan !== "decouverte" && isPromoCode(body.promoCode);
-      const hasPaidBefore = store.referred_by_store_id
-        ? await db
-            .prepare(`SELECT id FROM license_payments WHERE store_id = ? AND status = 'paid' LIMIT 1`)
-            .bind(storeId)
-            .first()
-        : null;
-      const hasReferralCreditBefore = store.referred_by_store_id
-        ? await db
-            .prepare(`SELECT id FROM referral_credits WHERE referred_store_id = ? LIMIT 1`)
-            .bind(storeId)
-            .first()
-        : null;
       const hasFirstYearReferral =
         plan !== "decouverte" &&
-        Boolean(store.referred_by_store_id) &&
-        !hasPaidBefore &&
-        !hasReferralCreditBefore;
+        Number(store.referral_discount_eligible) === 1 &&
+        Number(store.referral_discount_used) === 0;
       const promoApplied = hasGlobalPromo || hasFirstYearReferral;
       const expectedAmount = calculateRenewalExpectedAmount(plan, months, {
         hasGlobalPromo,
@@ -497,10 +454,10 @@ export const onRequestPatch = async (context: { request: Request; env: Env }) =>
       await db
         .prepare(`
           UPDATE stores
-          SET expires_at = ?, max_products = ?, updated_at = CURRENT_TIMESTAMP
+          SET expires_at = ?, max_products = ?, referral_discount_used = ?, updated_at = CURRENT_TIMESTAMP
           WHERE id = ?
         `)
-        .bind(newExpiry, planQuota, storeId)
+        .bind(newExpiry, planQuota, hasFirstYearReferral ? 1 : Number(store.referral_discount_used) || 0, storeId)
         .run();
 
       const licenseUpdate = await db
@@ -577,38 +534,7 @@ export const onRequestPatch = async (context: { request: Request; env: Env }) =>
           ? { referralCreditId: referralCredit.creditId, referralCommission: referralCredit.amount }
           : {}),
       });
-    } else if (action === "assignReferralCode") {
-      let code: string;
-      try {
-        code = await ensureUniqueReferralCode(db, body.referralCode);
-      } catch (assignErr: any) {
-        return json({ error: assignErr?.message || "Code parrain invalide" }, 400);
-      }
-      await db
-        .prepare(`UPDATE stores SET referral_code = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`)
-        .bind(code, storeId)
-        .run();
-      responseExtra = { referralCode: code };
-      auditAdmin("assignReferralCode", storeId, { referralCode: code });
-    } else if (action === "revokeReferralCode") {
-      await db
-        .prepare(`UPDATE stores SET referral_code = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`)
-        .bind(storeId)
-        .run();
-      responseExtra = { referralCode: null };
-      auditAdmin("revokeReferralCode", storeId);
-    } else if (action === "markReferralCreditsPaid") {
-      const update = await db
-        .prepare(`
-          UPDATE referral_credits
-          SET status = 'paid'
-          WHERE referrer_store_id = ? AND status = 'due'
-        `)
-        .bind(storeId)
-        .run();
-      responseExtra = { markedPaid: Number(update?.meta?.changes) || 0 };
-      auditAdmin("markReferralCreditsPaid", storeId, { markedPaid: responseExtra.markedPaid });
-    } else if (action === "resetPin") {
+      } else if (action === "resetPin") {
       if (!context.env.PIN_PEPPER) {
         return json({ error: "Configuration de sécurité incomplète (PIN_PEPPER)" }, 500);
       }

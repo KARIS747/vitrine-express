@@ -70,6 +70,11 @@ Le schéma complet est défini dans `schema.sql`.
 8. **`auth_attempts`** : Protection anti-brute force / rate limiting.
 9. **`licenses`** : Historique et facturation interne.
 10. **`analytics_events`** : Événements de prospection (`id`, `event`, `store_ref`, `campaign`, `created_at`) avec événements autorisés `landing_open`, `store_created`, `whatsapp_order_click`.
+11. **`referral_partners`** : Promoteurs externes gérés uniquement par l'admin (`id`, `name`, `whatsapp`, `email`, `note`, `created_at`, `updated_at`).
+12. **`referral_codes`** : Codes de parrainage autonomes (`id`, `code` unique, `partner_id`, `commission_rate_pct` 0..50, `status` `active|disabled`, `origin` `external|legacy`, `created_at`, `updated_at`).
+13. **`referral_credits`** : Commissions par code et partenaire (`id`, `code_id`, `partner_id`, `referred_store_id`, `amount`, `commission_rate_pct` figé, `status`, `note`, `created_at`).
+    - Les anciennes colonnes `stores.referral_code`, `stores.referred_by_store_id` et `referral_credits.referrer_store_id` restent présentes jusqu'à la migration 0006, mais sont ignorées par l'applicatif.
+    - L'éligibilité à la réduction 1ère année est conservée sur `stores` par `referral_discount_eligible`, `referral_discount_code_snapshot`, `referral_discount_partner_name_snapshot`, `referral_discount_granted_at` et `referral_discount_used`.
 
 ---
 
@@ -105,7 +110,11 @@ Contient les définitions uniques des plans (`PLAN_IDS`, `PLANS`, `normalizePlan
 - `GET|POST|PUT /api/admin/licenses` : Gestion des boutiques et licences.
 - `GET|POST /api/admin/notifications` : Diffusion de notifications in-app (générales ou ciblées).
 - `GET /api/admin/analytics` : Compteurs de prospection et campagnes affichés dans le License Manager.
+- `GET|POST /api/admin/referral-codes` : Liste et création de codes partenaires.
+- `GET|PATCH|DELETE /api/admin/referral-codes/[codeId]` : Détail, mise à jour et suppression réelle d'un code.
+- `POST /api/admin/referral-codes/[codeId]/mark-paid` : Marquage des commissions dues comme versées.
 - `POST /api/admin/logout` : Déconnexion administrateur.
+
 
 ---
 
@@ -155,3 +164,5 @@ npm run db:migrate:remote
 3. **Respect strict des quotas** : La création de produit (`addProduct`) doit toujours refuser l'ajout si `products.length >= maxProducts`.
 4. **Neutralité et Professionnalisme** : Conserver le ton institutionnel fintech, la clarté pour l'utilisateur mobile (boutons tactiles 44px min), et l'absence d'emojis dans les interfaces.
 5. **Traçabilité admin** : Les actions sensibles (statut, renouvellement, quota, reset PIN) émettent un log JSON `scope: "admin-audit"` sans secret. Ne jamais journaliser de token, PIN ou clé d'administration.
+6. **Parrainage** : Les codes sont des ressources autonomes gérées uniquement dans l'admin (`/codes-parrainage`). Le taux est configurable par code (0..50 %, défaut 10 %), la suppression est réelle avec confirmation affichant filleuls et commissions supprimés, et les réductions déjà accordées survivent via les instantanés sur `stores`.
+7. **Orchestration multi-agents** : Toute délégation à un sous-agent doit documenter les Skills et MCPs/capacités réellement utilisés dans son rapport. Voir `.agents/manifest.md` et `.agents/inventory.md`.

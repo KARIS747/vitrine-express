@@ -931,7 +931,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                 />
               </div>
               <p className="mt-1.5 text-[11px] text-ink-500 dark:text-ink-400">
-                Un code parrain valide réduit votre 1ère année d&apos;abonnement et crédite le commerçant qui vous a recommandé.
+                Un code partenaire valide réduit votre 1ère année d&apos;abonnement et rémunère le promoteur qui vous a recommandé.
               </p>
             </div>
             </>
