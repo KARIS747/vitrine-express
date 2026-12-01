@@ -237,7 +237,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
             country, city, quarter, license_key, pin_code, max_products, expires_at,
             referred_by_code_id, referral_discount_eligible, referral_discount_code_snapshot,
             referral_discount_partner_name_snapshot, referral_discount_granted_at, is_active
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         `).bind(
           storeId,
           resolvedSlug,
