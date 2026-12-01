@@ -56,12 +56,148 @@ export function createMockD1(initial: MockD1Options = {}) {
   }
 
 
+  function splitTopLevelCsv(listBody: string): string[] {
+    const items: string[] = [];
+    let current = '';
+    let depth = 0;
+    let inSingleQuote = false;
+    let inDoubleQuote = false;
+
+    for (let i = 0; i < listBody.length; i += 1) {
+      const ch = listBody[i];
+      const next = listBody[i + 1];
+
+      if (inSingleQuote) {
+        current += ch;
+        if (ch === "'" && next === "'") {
+          current += next;
+          i += 1;
+        } else if (ch === "'") {
+          inSingleQuote = false;
+        }
+        continue;
+      }
+      if (inDoubleQuote) {
+        current += ch;
+        if (ch === '"') inDoubleQuote = false;
+        continue;
+      }
+      if (ch === "'") {
+        inSingleQuote = true;
+        current += ch;
+      } else if (ch === '"') {
+        inDoubleQuote = true;
+        current += ch;
+      } else if (ch === '(') {
+        depth += 1;
+        current += ch;
+      } else if (ch === ')') {
+        depth -= 1;
+        current += ch;
+      } else if (ch === ',' && depth === 0) {
+        items.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    if (current.trim().length > 0) {
+      items.push(current.trim());
+    }
+    return items;
+  }
+
+  function extractBalancedParens(str: string, openIdx: number): { content: string; endIdx: number } | null {
+    if (str[openIdx] !== '(') return null;
+    let depth = 0;
+    let inSingleQuote = false;
+    let inDoubleQuote = false;
+
+    for (let i = openIdx; i < str.length; i += 1) {
+      const ch = str[i];
+      const next = str[i + 1];
+
+      if (inSingleQuote) {
+        if (ch === "'" && next === "'") i += 1;
+        else if (ch === "'") inSingleQuote = false;
+        continue;
+      }
+      if (inDoubleQuote) {
+        if (ch === '"') inDoubleQuote = false;
+        continue;
+      }
+      if (ch === "'") inSingleQuote = true;
+      else if (ch === '"') inDoubleQuote = true;
+      else if (ch === '(') depth += 1;
+      else if (ch === ')') {
+        depth -= 1;
+        if (depth === 0) {
+          return { content: str.slice(openIdx + 1, i), endIdx: i };
+        }
+      }
+    }
+    return null;
+  }
+
+  function countBindPlaceholders(sql: string): number {
+    let count = 0;
+    let inSingleQuote = false;
+    let inDoubleQuote = false;
+
+    for (let i = 0; i < sql.length; i += 1) {
+      const ch = sql[i];
+      const next = sql[i + 1];
+      if (inSingleQuote) {
+        if (ch === "'" && next === "'") i += 1;
+        else if (ch === "'") inSingleQuote = false;
+        continue;
+      }
+      if (inDoubleQuote) {
+        if (ch === '"') inDoubleQuote = false;
+        continue;
+      }
+      if (ch === "'") inSingleQuote = true;
+      else if (ch === '"') inDoubleQuote = true;
+      else if (ch === '?') count += 1;
+    }
+    return count;
+  }
+
+  function validateSqlArity(sql: string, params: any[]) {
+    const expectedBinds = countBindPlaceholders(sql);
+    if (expectedBinds !== params.length) {
+      throw new Error(`D1_ERROR: expected ${expectedBinds} bind parameters, got ${params.length}`);
+    }
+
+    const insertMatch = sql.match(/insert\s+(?:or\s+\w+\s+)?into\s+[\w."`]+\s*\(/i);
+    if (!insertMatch || insertMatch.index === undefined) return;
+
+    const colsOpenIdx = insertMatch.index + insertMatch[0].length - 1;
+    const colsGroup = extractBalancedParens(sql, colsOpenIdx);
+    if (!colsGroup) return;
+
+    const afterCols = sql.slice(colsGroup.endIdx + 1);
+    const valuesMatch = afterCols.match(/^\s*values\s*\(/i);
+    if (!valuesMatch) return;
+
+    const valsOpenIdx = colsGroup.endIdx + 1 + valuesMatch[0].length - 1;
+    const valsGroup = extractBalancedParens(sql, valsOpenIdx);
+    if (!valsGroup) return;
+
+    const columns = splitTopLevelCsv(colsGroup.content);
+    const values = splitTopLevelCsv(valsGroup.content);
+    if (columns.length !== values.length) {
+      throw new Error(`D1_ERROR: ${values.length} values for ${columns.length} columns SQLITE_ERROR`);
+    }
+  }
+
   function createStatement(sql: string, params: any[] = []) {
     return {
       bind(...newParams: any[]) {
         return createStatement(sql, newParams);
       },
       async first() {
+        validateSqlArity(sql, params);
         const norm = sql.toLowerCase().replace(/\s+/g, ' ');
         if (norm.includes('from auth_attempts where limiter_key')) {
           const key = params[0];
@@ -210,6 +346,7 @@ export function createMockD1(initial: MockD1Options = {}) {
         return null;
       },
       async all() {
+        validateSqlArity(sql, params);
         const norm = sql.toLowerCase().replace(/\s+/g, ' ');
         if (norm.includes('from products where store_id = ?')) {
           const storeId = params[0];
@@ -308,6 +445,7 @@ export function createMockD1(initial: MockD1Options = {}) {
         return { results: [] };
       },
       async run() {
+        validateSqlArity(sql, params);
         const norm = sql.toLowerCase().replace(/\s+/g, ' ');
         if (norm.includes('insert into auth_attempts')) {
           const [key, failures, windowStart, blockedUntil] = params;
