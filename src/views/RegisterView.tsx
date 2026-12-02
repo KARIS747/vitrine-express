@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Store } from '../types';
 import { dbService } from '../services/db';
+import { downloadStoreAccessPdf } from '../utils/accessSheet';
 import { toast } from 'sonner';
 import { useLanguage } from '../utils/i18n';
 import { isPromoCode, planPrice, type PlanId } from '../utils/plans';
@@ -26,6 +27,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Download,
   ExternalLink,
   Eye,
   EyeOff,
@@ -100,6 +102,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
   const [createdStore, setCreatedStore] = useState<Store | null>(null);
   const [createdPin, setCreatedPin] = useState('');
   const [isCopied, setIsCopied] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [pendingPlanInfo, setPendingPlanInfo] = useState<{
     plan: 'decouverte' | 'pro' | 'premium';
     promoCode: string;
@@ -302,6 +305,26 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
     });
   };
 
+  const handleDownloadAccessSheet = async () => {
+    if (!createdStore || isDownloadingPdf) return;
+    setIsDownloadingPdf(true);
+    try {
+      const storeUrl = `${window.location.origin}/boutique/${encodeURIComponent(createdStore.slug)}`;
+      await downloadStoreAccessPdf({
+        store: createdStore,
+        pinCode: createdPin,
+        expiresAt: createdStore.expires_at,
+        storeUrl,
+      });
+      toast.success('Fiche d’accès PDF téléchargée !');
+    } catch (error) {
+      console.error(error);
+      toast.error('Impossible de générer la fiche PDF pour le moment.');
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
+
   // ==========================================================
   // ÉCRAN DE CONFIRMATION (Boutique créée avec succès)
   // ==========================================================
@@ -375,6 +398,19 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                 <p>• Numéro WhatsApp : <strong className="font-semibold text-ink-950 dark:text-white">{createdStore.whatsapp_number}</strong></p>
                 <p>• Code PIN secret : <strong className="font-mono text-xs text-ink-950 dark:text-white">{createdPin}</strong></p>
               </div>
+              <button
+                type="button"
+                onClick={() => void handleDownloadAccessSheet()}
+                disabled={isDownloadingPdf}
+                className="mt-3 w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-white dark:bg-ink-900 border border-amber-300/80 dark:border-amber-700/70 text-ink-900 dark:text-white text-xs font-semibold hover:bg-amber-100/70 dark:hover:bg-ink-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+              >
+                {isDownloadingPdf ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
+                ) : (
+                  <Download className="w-3.5 h-3.5 text-amber-600" />
+                )}
+                <span>{isDownloadingPdf ? 'Génération du PDF...' : 'Télécharger ma fiche d’accès (PDF)'}</span>
+              </button>
             </div>
           </div>
 
