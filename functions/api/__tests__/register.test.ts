@@ -281,4 +281,25 @@ describe('Register API: POST /api/register', () => {
     });
     expect(await resInvalid.json()).toEqual({ valid: false, type: null });
   });
+
+  it('rate-limits repeated registrations from the same IP with 429', async () => {
+    const db = createMockD1();
+    for (let i = 0; i < 5; i += 1) {
+      const req = createRequest({
+        ...basePayload,
+        storeName: `Boutique ${i}`,
+        whatsappNumber: `23769911220${i}`,
+      });
+      const res = await onRequestPost({ request: req, env: { DB: db, PIN_PEPPER } });
+      expect(res.status).toBe(201);
+    }
+
+    const blockedReq = createRequest({
+      ...basePayload,
+      storeName: 'Boutique 6',
+      whatsappNumber: '237699112206',
+    });
+    const blockedRes = await onRequestPost({ request: blockedReq, env: { DB: db, PIN_PEPPER } });
+    expect(blockedRes.status).toBe(429);
+  });
 });

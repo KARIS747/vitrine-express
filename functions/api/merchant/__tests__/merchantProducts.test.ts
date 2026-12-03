@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { onRequestPost, onRequestDelete } from '../products';
 import { onRequestPost as onCategoryPost } from '../categories';
 import { createMockD1 } from '../../../_lib/__tests__/mockD1';
-import { hashPin } from '../../../_lib/security';
+import { hashPin, MERCHANT_SESSION_COOKIE, sha256Hex } from '../../../_lib/security';
 
 describe('Merchant Management API: /api/merchant/products & categories', () => {
   const PEPPER = 'test-pepper-products';
@@ -40,18 +40,24 @@ describe('Merchant Management API: /api/merchant/products & categories', () => {
       { id: 'cat_sneakers', store_id: store.id, name: 'Sneakers', slug: 'sneakers', sort_order: 1 },
     ];
 
-    const db = createMockD1({ stores: [store], products, categories });
-    return { db, store, categories };
+    const token = 'merchant-products-test-token';
+    const session = {
+      token_hash: await sha256Hex(token),
+      scope: 'merchant',
+      store_id: store.id,
+      expires_at: '2030-01-01T00:00:00.000Z',
+    };
+
+    const db = createMockD1({ stores: [store], products, categories, sessions: [session] });
+    return { db, store, categories, token };
   }
 
   it('validates product inputs (rejects negative price or empty name)', async () => {
-    const { db, store } = await createFixture(8, 0);
+    const { db, token } = await createFixture(8, 0);
     const req = new Request('http://localhost/api/merchant/products', {
       method: 'POST',
+      headers: { Cookie: `${MERCHANT_SESSION_COOKIE}=${token}` },
       body: JSON.stringify({
-        storeId: store.id,
-        licenseKey: store.license_key,
-        pinCode: PIN,
         product: {
           name: '',
           price: -500,
@@ -67,13 +73,11 @@ describe('Merchant Management API: /api/merchant/products & categories', () => {
   });
 
   it('successfully creates a valid product when quota is not reached', async () => {
-    const { db, store } = await createFixture(8, 2);
+    const { db, token } = await createFixture(8, 2);
     const req = new Request('http://localhost/api/merchant/products', {
       method: 'POST',
+      headers: { Cookie: `${MERCHANT_SESSION_COOKIE}=${token}` },
       body: JSON.stringify({
-        storeId: store.id,
-        licenseKey: store.license_key,
-        pinCode: PIN,
         product: {
           name: 'Nike Air Max',
           description: 'Chaussure de sport originale',
@@ -95,13 +99,11 @@ describe('Merchant Management API: /api/merchant/products & categories', () => {
 
   it('blocks product creation when quota (max_products) is exceeded', async () => {
     // 8 out of 8 products reached
-    const { db, store } = await createFixture(8, 8);
+    const { db, token } = await createFixture(8, 8);
     const req = new Request('http://localhost/api/merchant/products', {
       method: 'POST',
+      headers: { Cookie: `${MERCHANT_SESSION_COOKIE}=${token}` },
       body: JSON.stringify({
-        storeId: store.id,
-        licenseKey: store.license_key,
-        pinCode: PIN,
         product: {
           name: 'Puma Suede',
           price: 25000,
@@ -118,13 +120,11 @@ describe('Merchant Management API: /api/merchant/products & categories', () => {
   });
 
   it('rejects adding category belonging to another store or invalid length', async () => {
-    const { db, store } = await createFixture(8, 0);
+    const { db, token } = await createFixture(8, 0);
     const req = new Request('http://localhost/api/merchant/categories', {
       method: 'POST',
+      headers: { Cookie: `${MERCHANT_SESSION_COOKIE}=${token}` },
       body: JSON.stringify({
-        storeId: store.id,
-        licenseKey: store.license_key,
-        pinCode: PIN,
         name: 'A', // too short (< 2)
       }),
     });

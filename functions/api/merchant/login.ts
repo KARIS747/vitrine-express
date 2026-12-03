@@ -66,6 +66,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
       ),
     });
   } catch (err: any) {
-    return json({ error: err.message || "Erreur serveur" }, 500);
+    console.error("merchant login failed", err);
+    return json({ error: "Erreur serveur" }, 500);
   }
 };

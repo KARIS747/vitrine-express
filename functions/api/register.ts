@@ -9,8 +9,10 @@ import {
   json,
   limiterKeys,
   MERCHANT_SESSION_COOKIE,
+  RATE_LIMITS,
   rateLimitResponse,
   rateLimitState,
+  recordFailure,
   sessionCookie,
   SESSION_TTLS,
   verifySameOrigin,
@@ -368,6 +370,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
       }
     }
 
+    await recordFailure(db, ipKey, RATE_LIMITS.register);
     await recordAnalyticsEvent(db, "store_created", { storeRef: storeId, campaign });
 
     // 7. Connexion automatique immédiate : création de la session HttpOnly
@@ -416,6 +419,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
       },
     );
   } catch (err: any) {
-    return json({ error: err.message || "Erreur serveur lors de la création de la boutique" }, 500);
+    console.error("register failed", err);
+    return json({ error: "Erreur serveur lors de la création de la boutique" }, 500);
   }
 };

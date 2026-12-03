@@ -65,6 +65,7 @@ export const onRequestGet = async (context: { params: { slug: string }; env: Env
       "Cache-Control": "no-store",
     });
   } catch (err: any) {
-    return json({ error: err.message || "Erreur serveur D1" }, 500);
+    console.error("GET /api/stores/[slug] failed", err);
+    return json({ error: "Erreur serveur" }, 500);
   }
 };

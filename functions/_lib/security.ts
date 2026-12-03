@@ -148,6 +148,7 @@ export interface RateLimitConfig {
 export const RATE_LIMITS = {
   merchantLogin: { maxFailures: 5, windowSeconds: 900, blockSeconds: 900 },
   merchantAction: { maxFailures: 12, windowSeconds: 900, blockSeconds: 900 },
+  register: { maxFailures: 5, windowSeconds: 3600, blockSeconds: 3600 },
   admin: { maxFailures: 5, windowSeconds: 900, blockSeconds: 1800 },
 } satisfies Record<string, RateLimitConfig>;
 
@@ -501,7 +502,7 @@ export async function authenticateMerchant(
   const originDenial = verifySameOrigin(input.request);
   if (originDenial) return { response: originDenial };
 
-  // 1. Session HttpOnly (nouveau fonctionnement, aucun secret dans le navigateur).
+  // Session HttpOnly uniquement (aucun secret dans le navigateur).
   const session = await getMerchantSessionStore(db, input.request);
   if (session.store) {
     const denial = storeAccessResponse(session.store);
@@ -509,72 +510,15 @@ export async function authenticateMerchant(
     return { store: session.store };
   }
 
-  // 2. Ancien mode (storeId + licence + PIN dans le corps) conservé pour les
-  // clients déjà ouverts pendant le déploiement. Il sera retiré ensuite.
-  const storeId = String(input.storeId ?? "").trim();
-  const licenseKey = String(input.licenseKey ?? "").trim();
-  const pin = String(input.pinCode ?? "").trim();
-
-  if (!storeId || !licenseKey || !pin) {
-    return {
-      response: json(
-        { error: session.hasCookie ? "Session expirée, reconnectez-vous" : "Accès refusé : identifiants incomplets" },
-        401,
-        session.hasCookie
-          ? { "Set-Cookie": clearSessionCookie(input.request, MERCHANT_SESSION_COOKIE) }
-          : {},
-      ),
-    };
-  }
-  if (!input.pepper) {
-    return { response: json({ error: "Configuration de sécurité incomplète" }, 500) };
-  }
-
-  const [ipKey] = await limiterKeys("merchant:ip", [clientIp(input.request)]);
-  const storeLimiterKey = `merchant:store:${await sha256Hex(storeId)}`;
-  const states = await Promise.all([
-    rateLimitState(db, ipKey),
-    rateLimitState(db, storeLimiterKey),
-  ]);
-
-  const store = await db
-    .prepare(`SELECT * FROM stores WHERE id = ? AND license_key = ?`)
-    .bind(storeId, licenseKey)
-    .first();
-
-  const pinResult = store
-    ? await verifyPin(pin, store.pin_code, input.pepper)
-    : { valid: false, needsRehash: false };
-
-  if (!store || !pinResult.valid) {
-    if (states.some((state) => state.blocked)) {
-      const retryAfter = Math.max(...states.map((state) => state.retryAfter));
-      return { response: rateLimitResponse(retryAfter) };
-    }
-    const failures = await Promise.all([
-      recordFailure(db, ipKey, RATE_LIMITS.merchantAction),
-      recordFailure(db, storeLimiterKey, RATE_LIMITS.merchantAction),
-    ]);
-    const blocked = failures.find((failure) => failure.blocked);
-    return blocked
-      ? { response: rateLimitResponse(blocked.retryAfter) }
-      : { response: json({ error: "Authentification boutiquier invalide" }, 403) };
-  }
-
-  await Promise.all([clearFailures(db, ipKey), clearFailures(db, storeLimiterKey)]);
-
-  if (pinResult.needsRehash) {
-    const hashedPin = await hashPin(pin, input.pepper);
-    await db
-      .prepare(`UPDATE stores SET pin_code = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`)
-      .bind(hashedPin, store.id)
-      .run();
-  }
-
-  const denial = storeAccessResponse(store);
-  if (denial) return { response: denial };
-
-  return { store };
+  return {
+    response: json(
+      { error: session.hasCookie ? "Session expirée, reconnectez-vous" : "Authentification requise" },
+      401,
+      session.hasCookie
+        ? { "Set-Cookie": clearSessionCookie(input.request, MERCHANT_SESSION_COOKIE) }
+        : {},
+    ),
+  };
 }
 
 export async function authenticateMerchantLogin(
