@@ -390,7 +390,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
             </div>
           ) : filteredStores.length > 0 ? (
             <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredStores.map((store) => (
+              {filteredStores.slice(0, 3).map((store) => (
                 <StoreCard
                   key={store.id}
                   store={store}
