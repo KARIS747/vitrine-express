@@ -206,7 +206,7 @@ INSERT OR IGNORE INTO stores (
     'Mvog-Betsi',
     'Mvog-Betsi, face à l école maternelle',
     'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&w=400&q=80',
-    'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=80',
+    'https://images.unsplash.com/photo-1522771930-78848d9293e8?auto=format&fit=crop&w=1200&q=80',
     'LIC-BEBE-2026',
     '987654',
     20,
