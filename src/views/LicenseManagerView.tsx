@@ -15,6 +15,10 @@ import {
   type PlanId,
 } from '../utils/plans';
 import { calculateRenewalExpectedAmount } from '../utils/referral';
+import { Sparkline } from '../components/admin/Sparkline';
+import { RingMeter } from '../components/admin/RingMeter';
+import { PlanBadge } from '../components/admin/PlanBadge';
+import { StatusPill } from '../components/admin/StatusPill';
 import { toast } from 'sonner';
 import {
   AlertTriangle,
@@ -67,7 +71,7 @@ const FOCUS =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ledger-green/50 focus-visible:ring-offset-2 focus-visible:ring-offset-ledger-paper';
 
 const FIELD =
-  'w-full min-h-11 rounded-md border border-ledger-line bg-white px-3 text-sm text-ledger-ink outline-none transition-colors focus:border-ledger-green focus:ring-2 focus:ring-ledger-green/15';
+  'w-full min-h-11 rounded-lg border border-ledger-line bg-white px-3 text-sm text-ledger-ink outline-none transition-colors focus:border-ledger-green focus:ring-2 focus:ring-ledger-green/15';
 
 const LABEL = 'block text-sm font-medium text-ledger-ink mb-1.5';
 
@@ -76,6 +80,18 @@ type StatusFilter = 'all' | 'active' | 'expiring' | 'suspended';
 type SortOption = 'status' | 'recent' | 'oldest' | 'expiry' | 'name' | 'plan';
 type PlanFilter = 'all' | PlanId;
 type ReferralFilter = 'all' | 'referred' | 'credit-due';
+
+const PLAN_DOT: Record<PlanId, string> = {
+  decouverte: 'bg-plan-decouverte',
+  pro: 'bg-plan-pro',
+  premium: 'bg-plan-premium',
+};
+
+const PLAN_MONOGRAM: Record<PlanId, string> = {
+  decouverte: 'bg-plan-decouverte/10 text-plan-decouverte',
+  pro: 'bg-plan-pro/10 text-plan-pro',
+  premium: 'bg-plan-premium/10 text-plan-premium',
+};
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: 'status', label: 'Statut puis échéance' },
@@ -177,49 +193,6 @@ function buildOnboardingMessage(store: Store, _licenseKey?: string, pinCode?: st
   return lines.join('\n');
 }
 
-const StatusStamp: React.FC<{ status: StoreStatus }> = ({ status }) => {
-  const map: Record<StoreStatus, { label: string; className: string }> = {
-    active: { label: 'Actif', className: 'border-ledger-green/40 bg-ledger-green-soft text-ledger-green' },
-    expired: { label: 'Expiré', className: 'border-ledger-red/40 bg-ledger-red-soft text-ledger-red' },
-    suspended: { label: 'Suspendu', className: 'border-ledger-line bg-ledger-paper text-ledger-muted' },
-  };
-  const { label, className } = map[status];
-  return (
-    <span className={`inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold tracking-wide ${className}`}>
-      {label}
-    </span>
-  );
-};
-
-const ExpiryMeter: React.FC<{ expiresAt: string }> = ({ expiresAt }) => {
-  const days = daysUntil(expiresAt);
-  const width = Math.max(0, Math.min(100, (days / 365) * 100));
-  const tone = days <= 0 ? 'bg-ledger-red' : days < 30 ? 'bg-ledger-brass' : 'bg-ledger-green';
-  return (
-    <div
-      className="mt-2 h-1.5 w-full bg-ledger-line/70"
-      role="img"
-      aria-label={days > 0 ? `${days} jours restants` : 'Licence échue'}
-    >
-      <div className={`h-full ${tone}`} style={{ width: `${width}%` }} />
-    </div>
-  );
-};
-
-const QuotaMeter: React.FC<{ current: number; max: number }> = ({ current, max }) => {
-  const ratio = max > 0 ? Math.max(0, Math.min(100, (current / max) * 100)) : 0;
-  const tone = current >= max ? 'bg-ledger-red' : current / Math.max(max, 1) >= 0.8 ? 'bg-ledger-brass' : 'bg-ledger-green';
-  return (
-    <div
-      className="mt-2 h-1.5 w-full bg-ledger-line/70"
-      role="img"
-      aria-label={`${current} articles sur ${max}`}
-    >
-      <div className={`h-full ${tone}`} style={{ width: `${ratio}%` }} />
-    </div>
-  );
-};
-
 export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
   onSelectStore,
   onBackToHome,
@@ -249,6 +222,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
     },
     campaigns: [],
     recentStores: [],
+    daily: [],
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -639,6 +613,30 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
     setDeleteConfirmText('');
   };
 
+  const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'),
+    );
+    if (items.length === 0) return;
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      setMenuOpenId(null);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      items[(index + 1) % items.length]?.focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(index - 1 + items.length) % items.length]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  };
+
   const handleDeleteStore = async () => {
     if (!deleteTarget) return;
     const target = deleteTarget;
@@ -755,9 +753,53 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
     { key: 'suspended', label: 'Suspendues', count: suspenduesCount },
   ];
 
+  const planCounts: { key: PlanId; label: string; count: number; dot: string; bar: string }[] = [
+    { key: 'decouverte', label: 'Découverte', count: analytics.totals.storesFree, dot: 'bg-plan-decouverte', bar: 'bg-plan-decouverte' },
+    { key: 'pro', label: 'Pro', count: analytics.totals.storesPro, dot: 'bg-plan-pro', bar: 'bg-plan-pro' },
+    { key: 'premium', label: 'Premium', count: analytics.totals.storesPremium, dot: 'bg-plan-premium', bar: 'bg-plan-premium' },
+  ];
+  const planTotal = planCounts.reduce((total, plan) => total + plan.count, 0);
+  const sumDaily = (key: 'landingOpens' | 'storeCreated' | 'whatsappClicks') =>
+    analytics.daily.reduce((total, day) => total + day[key], 0);
+  const kpis = [
+    {
+      label: 'Liens ouverts',
+      value: sumDaily('landingOpens'),
+      series: analytics.daily.map((day) => day.landingOpens),
+      tone: 'green' as const,
+    },
+    {
+      label: 'Inscriptions',
+      value: sumDaily('storeCreated'),
+      series: analytics.daily.map((day) => day.storeCreated),
+      tone: 'brass' as const,
+    },
+    {
+      label: 'Clics WhatsApp',
+      value: sumDaily('whatsappClicks'),
+      series: analytics.daily.map((day) => day.whatsappClicks),
+      tone: 'green' as const,
+    },
+  ];
+  const referredCount = stores.filter((store) => Boolean(store.referral_code || store.referral_partner_name)).length;
+  const creditDueCount = stores.filter((store) => Number(store.referral_credit_due) > 0).length;
+  const planStoreCount = (plan: PlanId) =>
+    stores.filter((store) => (store.plan ?? planFromQuota(store.max_products)) === plan).length;
+  const chipClass = (active: boolean) =>
+    `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-inset transition-colors cursor-pointer ${FOCUS} ${
+      active
+        ? 'bg-ledger-ink text-ledger-surface ring-ledger-ink'
+        : 'bg-ledger-surface text-ledger-muted ring-ledger-line hover:text-ledger-ink hover:ring-ledger-muted/40'
+    }`;
+  const chipCountClass = (active: boolean) =>
+    `tabular-nums ${active ? 'text-ledger-surface/70' : 'text-ledger-muted/70'}`;
+  const referralTotal = analytics.totals.referralDue + analytics.totals.referralPaid;
+  const referralShare = (amount: number) =>
+    referralTotal > 0 ? `${Math.round((amount / referralTotal) * 100)}%` : '0%';
+
   if (!isAuthenticated) {
     return (
-      <div className="flex-1 min-h-[calc(100vh-3.5rem)] bg-ledger-paper font-ledger text-ledger-ink flex items-center justify-center px-4 py-12">
+      <div className="ledger-grid flex-1 min-h-[calc(100vh-3.5rem)] bg-ledger-paper font-ledger text-ledger-ink flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           <button
             onClick={onBackToHome}
@@ -767,7 +809,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
             Retour à l'accueil
           </button>
 
-          <div className="border border-ledger-line bg-ledger-surface">
+          <div className="overflow-hidden rounded-2xl bg-ledger-surface shadow-card">
             <div className="border-b border-ledger-line px-6 py-6">
               <div className="flex items-center gap-2 text-ledger-green">
                 <ShieldCheck className="w-5 h-5" />
@@ -855,7 +897,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
   }
 
   return (
-    <div className="flex-1 bg-ledger-paper font-ledger text-ledger-ink">
+    <div className="ledger-grid flex-1 bg-ledger-paper font-ledger text-ledger-ink">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <div className="flex items-center justify-between gap-3 text-sm text-ledger-muted">
           <button
@@ -877,7 +919,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
           </div>
         </div>
 
-        <header className="mt-4 border-b-2 border-ledger-ink pb-5">
+        <header className="mt-4 pb-2">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="font-registry font-semibold text-3xl sm:text-4xl tracking-tight">
@@ -890,14 +932,14 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setIsNotifModalOpen(true)}
-                className={`inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-md border border-ledger-line bg-ledger-surface text-sm font-medium text-ledger-ink transition-colors hover:bg-ledger-paper cursor-pointer ${FOCUS}`}
+                className={`inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-lg border border-ledger-line bg-ledger-surface text-sm font-medium text-ledger-ink transition-colors hover:bg-ledger-paper cursor-pointer ${FOCUS}`}
               >
                 <Bell className="w-4 h-4 text-ledger-brass" />
                 Diffuser une notification
               </button>
               <button
                 onClick={() => setIsCreateOpen(true)}
-                className={`inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-md bg-ledger-green text-white text-sm font-semibold transition-colors hover:bg-ledger-green/90 cursor-pointer ${FOCUS}`}
+                className={`inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-lg bg-ledger-green text-white text-sm font-semibold transition-colors hover:bg-ledger-green/90 cursor-pointer ${FOCUS}`}
               >
                 <Plus className="w-4 h-4" />
                 Créer une boutique
@@ -906,146 +948,192 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
           </div>
         </header>
 
-        <div className="grid grid-cols-3 border-b border-ledger-line">
-          {segments.map((segment, index) => {
-            const isActive = statusFilter === segment.key;
-            return (
-              <button
-                key={segment.key}
-                onClick={() => setStatusFilter((current) => current === segment.key ? 'all' : segment.key)}
-                aria-pressed={isActive}
-                className={`text-left py-4 sm:px-5 transition-colors cursor-pointer ${index > 0 ? 'border-l border-ledger-line pl-4 sm:pl-5' : 'pr-4 sm:pr-5'} ${isActive ? 'bg-ledger-surface' : 'hover:bg-ledger-surface/60'} ${FOCUS}`}
-              >
-                <span className="block font-registry text-2xl sm:text-3xl leading-none tabular-nums">
-                  {segment.count}
-                </span>
-                <span className="block text-xs sm:text-sm text-ledger-muted mt-1.5">{segment.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid grid-cols-2 border-b border-ledger-line sm:grid-cols-4">
-          {[
-            { label: 'Liens ouverts', value: analytics.totals.landingOpens },
-            { label: 'Inscriptions', value: analytics.totals.storeCreated },
-            { label: 'Boutiques avec produit', value: analytics.totals.storesWithProducts },
-            { label: 'Clics WhatsApp', value: analytics.totals.whatsappClicks },
-          ].map((metric, index) => (
-            <div
-              key={metric.label}
-              className={`py-3 sm:px-5 ${index > 0 ? 'border-l border-ledger-line pl-4 sm:pl-5' : 'pr-4 sm:pr-0'} ${index > 1 ? 'border-t border-ledger-line sm:border-t-0' : ''}`}
-            >
-              <span className="block font-registry text-xl leading-none tabular-nums text-ledger-green">
-                {metric.value}
-              </span>
-              <span className="block text-[11px] text-ledger-muted mt-1">{metric.label}</span>
+        <section className="ledger-rise mt-5 overflow-hidden rounded-2xl bg-ledger-ink text-ledger-surface shadow-lift">
+          <div className="flex flex-wrap items-end justify-between gap-3 px-5 pt-5">
+            <div>
+              <p className="text-xs text-ledger-surface/60">30 derniers jours</p>
+              <h2 className="font-registry text-2xl leading-tight">Le registre en un regard</h2>
             </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-2 border-b border-ledger-line sm:grid-cols-4">
-          {[
-            { label: 'Découverte', value: analytics.totals.storesFree, tone: 'text-ledger-ink' },
-            { label: 'Pro', value: analytics.totals.storesPro, tone: 'text-ledger-brass' },
-            { label: 'Premium', value: analytics.totals.storesPremium, tone: 'text-ledger-green' },
-            { label: 'Boutiques parrainées', value: analytics.totals.referredStores, tone: 'text-ledger-ink' },
-          ].map((metric, index) => (
-            <div
-              key={metric.label}
-              className={`py-3 sm:px-5 ${index > 0 ? 'border-l border-ledger-line pl-4 sm:pl-5' : 'pr-4 sm:pr-0'} ${index > 1 ? 'border-t border-ledger-line sm:border-t-0' : ''}`}
-            >
-              <span className={`block font-registry text-xl leading-none tabular-nums ${metric.tone}`}>
-                {metric.value}
-              </span>
-              <span className="block text-[11px] text-ledger-muted mt-1">{metric.label}</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-ledger-line py-2.5 text-xs text-ledger-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <Gift className="w-3.5 h-3.5 text-ledger-brass" />
-            Commissions parrain à verser :
-            <span className={`font-medium tabular-nums ${analytics.totals.referralDue > 0 ? 'text-ledger-red' : 'text-ledger-ink'}`}>
-              {analytics.totals.referralDue > 0 ? formatFCFA(analytics.totals.referralDue) : '—'}
+            <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-ledger-surface/80">
+              {analytics.totals.stores} boutique{analytics.totals.stores > 1 ? 's' : ''} au total
             </span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            Versées :
-            <span className="font-medium tabular-nums text-ledger-ink">
-              {analytics.totals.referralPaid > 0 ? formatFCFA(analytics.totals.referralPaid) : '—'}
-            </span>
-          </span>
-          {analytics.recentStores[0] && (
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarDays className="w-3.5 h-3.5" />
-              Dernière inscription :
-              <span className="text-ledger-ink font-medium">{analytics.recentStores[0].name}</span>
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between py-3 text-xs text-ledger-muted border-b border-ledger-line">
-          <span>
-            {filteredStores.length} boutique{filteredStores.length > 1 ? 's' : ''} affichée{filteredStores.length > 1 ? 's' : ''}
-          </span>
-          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="inline-flex items-center gap-1.5">
-              <Coins className="w-3.5 h-3.5 text-ledger-brass" />
-              Encaissé :
-              <span className="text-ledger-ink font-medium tabular-nums">
-                {recordedRevenue > 0 ? formatFCFA(recordedRevenue) : '—'}
-              </span>
-            </span>
-            {outstandingRevenue > 0 && (
-              <span className="inline-flex items-center gap-1.5 text-ledger-red">
-                <AlertTriangle className="w-3.5 h-3.5" />
-                Reste dû :
-                <span className="font-medium tabular-nums">{formatFCFA(outstandingRevenue)}</span>
-              </span>
-            )}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 py-4">
-          <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-ledger-muted absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Nom, téléphone, clé, ville..."
-              className={`${FIELD} pl-9`}
-            />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={planFilter}
-              onChange={(event) => setPlanFilter(event.target.value as PlanFilter)}
-              aria-label="Filtrer par formule"
-              className="min-h-11 rounded-md border border-ledger-line bg-white px-2.5 text-sm text-ledger-ink outline-none transition-colors focus:border-ledger-green focus:ring-2 focus:ring-ledger-green/15 cursor-pointer"
-            >
-              <option value="all">Toutes formules</option>
-              {PLAN_IDS.map((planId) => (
-                <option key={planId} value={planId}>{PLANS[planId].label}</option>
+          <div className="mt-4 grid grid-cols-2 gap-px bg-white/10 sm:grid-cols-4">
+            {kpis.map((kpi) => (
+              <div key={kpi.label} className="bg-ledger-ink px-5 py-4">
+                <p className="text-xs text-ledger-surface/60">{kpi.label}</p>
+                <p className="mt-1 font-registry text-3xl leading-none tabular-nums">{kpi.value}</p>
+                <Sparkline
+                  values={kpi.series}
+                  tone={kpi.tone}
+                  label={`${kpi.label} sur les 30 derniers jours`}
+                  className="mt-3 h-8 w-full"
+                />
+              </div>
+            ))}
+            <div className="bg-ledger-ink px-5 py-4">
+              <p className="text-xs text-ledger-surface/60">Boutiques</p>
+              <p className="mt-1 font-registry text-3xl leading-none tabular-nums">{analytics.totals.stores}</p>
+              <div className="mt-3 flex h-8 flex-col justify-center gap-1.5">
+                {planCounts.map((plan) => (
+                  <span key={plan.key} className="inline-flex items-center gap-1.5 text-xs text-ledger-surface/70">
+                    <span className={`h-1.5 w-1.5 rounded-full ${plan.dot}`} />
+                    {plan.label}
+                    <span className="tabular-nums text-ledger-surface">{plan.count}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <section className="ledger-rise rounded-2xl bg-ledger-surface p-5 shadow-card">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="font-registry text-lg text-ledger-ink">Formules</h2>
+              <span className="text-xs text-ledger-muted">{planTotal} boutique{planTotal > 1 ? 's' : ''}</span>
+            </div>
+            <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-ledger-line/60">
+              {planCounts.map((plan) => (
+                <div
+                  key={plan.key}
+                  className={plan.bar}
+                  style={{ width: planTotal > 0 ? `${(plan.count / planTotal) * 100}%` : '0%' }}
+                  title={`${plan.label} : ${plan.count}`}
+                />
               ))}
-            </select>
-            <select
-              value={referralFilter}
-              onChange={(event) => setReferralFilter(event.target.value as ReferralFilter)}
-              aria-label="Filtrer par parrainage"
-              className="min-h-11 rounded-md border border-ledger-line bg-white px-2.5 text-sm text-ledger-ink outline-none transition-colors focus:border-ledger-green focus:ring-2 focus:ring-ledger-green/15 cursor-pointer"
+            </div>
+            <ul className="mt-3 grid grid-cols-3 gap-2">
+              {planCounts.map((plan) => (
+                <li key={plan.key} className="min-w-0">
+                  <span className="flex items-center gap-1.5 text-xs text-ledger-muted">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${plan.dot}`} />
+                    <span className="truncate">{plan.label}</span>
+                  </span>
+                  <span className="mt-0.5 block font-registry text-xl leading-none tabular-nums text-ledger-ink">{plan.count}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="ledger-rise rounded-2xl bg-ledger-surface p-5 shadow-card" style={{ animationDelay: '80ms' }}>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="font-registry text-lg text-ledger-ink">Parrainage</h2>
+              <span className="text-xs text-ledger-muted">{analytics.totals.referredStores} parrainée{analytics.totals.referredStores > 1 ? 's' : ''}</span>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-xs text-ledger-muted">À verser</p>
+                <p className={`mt-1 font-registry text-2xl leading-none tabular-nums ${analytics.totals.referralDue > 0 ? 'text-ledger-red' : 'text-ledger-ink'}`}>
+                  {analytics.totals.referralDue > 0 ? formatFCFA(analytics.totals.referralDue) : '—'}
+                </p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ledger-line/60">
+                  <div className="h-full rounded-full bg-ledger-red" style={{ width: referralShare(analytics.totals.referralDue) }} />
+                </div>
+              </div>
+              <div>
+                <p className="text-xs text-ledger-muted">Versées</p>
+                <p className="mt-1 font-registry text-2xl leading-none tabular-nums text-ledger-green">
+                  {analytics.totals.referralPaid > 0 ? formatFCFA(analytics.totals.referralPaid) : '—'}
+                </p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ledger-line/60">
+                  <div className="h-full rounded-full bg-plan-premium" style={{ width: referralShare(analytics.totals.referralPaid) }} />
+                </div>
+              </div>
+            </div>
+            {analytics.recentStores[0] && (
+              <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-ledger-muted">
+                <CalendarDays className="w-3.5 h-3.5" />
+                Dernière inscription :
+                <span className="font-medium text-ledger-ink">{analytics.recentStores[0].name}</span>
+              </p>
+            )}
+          </section>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setStatusFilter('all')}
+              aria-pressed={statusFilter === 'all'}
+              className={chipClass(statusFilter === 'all')}
             >
-              <option value="all">Tout parrainage</option>
-              <option value="referred">Parrainées</option>
-              <option value="credit-due">Commission due</option>
-            </select>
+              Toutes
+              <span className={chipCountClass(statusFilter === 'all')}>{stores.length}</span>
+            </button>
+            {segments.map((segment) => {
+              const isActive = statusFilter === segment.key;
+              return (
+                <button
+                  key={segment.key}
+                  onClick={() => setStatusFilter((current) => current === segment.key ? 'all' : segment.key)}
+                  aria-pressed={isActive}
+                  className={chipClass(isActive)}
+                >
+                  {segment.label}
+                  <span className={chipCountClass(isActive)}>{segment.count}</span>
+                </button>
+              );
+            })}
+            <span className="mx-1 h-5 w-px bg-ledger-line" aria-hidden="true" />
+            <button
+              onClick={() => setPlanFilter('all')}
+              aria-pressed={planFilter === 'all'}
+              className={chipClass(planFilter === 'all')}
+            >
+              Toutes formules
+            </button>
+            {PLAN_IDS.map((planId) => {
+              const isActive = planFilter === planId;
+              return (
+                <button
+                  key={planId}
+                  onClick={() => setPlanFilter((current) => current === planId ? 'all' : planId)}
+                  aria-pressed={isActive}
+                  className={chipClass(isActive)}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${PLAN_DOT[planId]}`} aria-hidden="true" />
+                  {PLANS[planId].label}
+                  <span className={chipCountClass(isActive)}>{planStoreCount(planId)}</span>
+                </button>
+              );
+            })}
+            <span className="mx-1 h-5 w-px bg-ledger-line" aria-hidden="true" />
+            <button
+              onClick={() => setReferralFilter((current) => current === 'referred' ? 'all' : 'referred')}
+              aria-pressed={referralFilter === 'referred'}
+              className={chipClass(referralFilter === 'referred')}
+            >
+              <Gift className="h-3.5 w-3.5" aria-hidden="true" />
+              Parrainées
+              <span className={chipCountClass(referralFilter === 'referred')}>{referredCount}</span>
+            </button>
+            <button
+              onClick={() => setReferralFilter((current) => current === 'credit-due' ? 'all' : 'credit-due')}
+              aria-pressed={referralFilter === 'credit-due'}
+              className={chipClass(referralFilter === 'credit-due')}
+            >
+              Commission due
+              <span className={chipCountClass(referralFilter === 'credit-due')}>{creditDueCount}</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-0 flex-1 sm:max-w-xs">
+              <Search className="w-4 h-4 text-ledger-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Nom, téléphone, clé, ville..."
+                className="w-full min-h-10 rounded-full border border-ledger-line bg-ledger-surface pl-9 pr-3 text-sm text-ledger-ink outline-none transition-colors focus:border-ledger-green focus:ring-2 focus:ring-ledger-green/15"
+              />
+            </div>
             <select
               value={sortBy}
               onChange={(event) => setSortBy(event.target.value as SortOption)}
               aria-label="Trier les boutiques"
-              className="min-h-11 rounded-md border border-ledger-line bg-white px-2.5 text-sm text-ledger-ink outline-none transition-colors focus:border-ledger-green focus:ring-2 focus:ring-ledger-green/15 cursor-pointer"
+              className="min-h-10 rounded-full border border-ledger-line bg-ledger-surface px-3 text-xs text-ledger-ink outline-none transition-colors focus:border-ledger-green focus:ring-2 focus:ring-ledger-green/15 cursor-pointer"
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
@@ -1060,7 +1148,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                   setSortBy('status');
                   setSearchQuery('');
                 }}
-                className={`min-h-11 px-3 text-sm text-ledger-muted hover:text-ledger-ink transition-colors cursor-pointer ${FOCUS}`}
+                className={`min-h-10 px-3 text-xs text-ledger-muted hover:text-ledger-ink transition-colors cursor-pointer ${FOCUS}`}
               >
                 Effacer
               </button>
@@ -1068,12 +1156,29 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
             <button
               onClick={() => void loadStores()}
               disabled={isLoading}
-              className={`h-11 w-11 inline-flex items-center justify-center rounded-md border border-ledger-line bg-ledger-surface text-ledger-muted hover:text-ledger-ink hover:bg-ledger-paper transition-colors disabled:opacity-50 cursor-pointer ${FOCUS}`}
+              className={`h-10 w-10 inline-flex items-center justify-center rounded-full border border-ledger-line bg-ledger-surface text-ledger-muted hover:text-ledger-ink hover:bg-ledger-paper transition-colors disabled:opacity-50 cursor-pointer ${FOCUS}`}
               title="Rafraîchir"
               aria-label="Rafraîchir la liste"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
             </button>
+            <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ledger-muted">
+              <span>{filteredStores.length} affichée{filteredStores.length > 1 ? 's' : ''}</span>
+              <span className="inline-flex items-center gap-1.5">
+                <Coins className="w-3.5 h-3.5 text-ledger-brass" />
+                Encaissé
+                <span className="text-ledger-ink font-medium tabular-nums">
+                  {recordedRevenue > 0 ? formatFCFA(recordedRevenue) : '—'}
+                </span>
+              </span>
+              {outstandingRevenue > 0 && (
+                <span className="inline-flex items-center gap-1.5 text-ledger-red">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  Reste dû
+                  <span className="font-medium tabular-nums">{formatFCFA(outstandingRevenue)}</span>
+                </span>
+              )}
+            </span>
           </div>
         </div>
 
@@ -1092,23 +1197,15 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
           </div>
         )}
 
-        <div className="border border-ledger-line bg-ledger-surface">
-          <div className="hidden lg:grid grid-cols-[minmax(0,1.7fr)_120px_minmax(0,1.35fr)_120px_200px] gap-4 px-5 py-2.5 border-b border-ledger-line text-xs text-ledger-muted">
-            <span>Boutique</span>
-            <span>Statut</span>
-            <span>Échéance</span>
-            <span>Quota</span>
-            <span className="text-right">Actions</span>
-          </div>
-
+        <div className="mt-4 space-y-3">
           {isLoading && stores.length === 0 ? (
-            <div className="p-12 flex flex-col items-center justify-center">
+            <div className="rounded-2xl bg-ledger-surface p-12 shadow-card flex flex-col items-center justify-center">
               <div className="w-7 h-7 border-2 border-ledger-line border-t-ledger-green rounded-full animate-spin mb-3" />
               <span className="text-sm text-ledger-muted">Chargement du registre...</span>
             </div>
           ) : filteredStores.length === 0 ? (
-            <div className="p-12 flex flex-col items-center justify-center text-center">
-              <div className="w-11 h-11 border border-ledger-line bg-ledger-paper text-ledger-muted flex items-center justify-center mb-3">
+            <div className="rounded-2xl bg-ledger-surface p-12 shadow-card flex flex-col items-center justify-center text-center">
+              <div className="w-12 h-12 rounded-2xl bg-ledger-paper text-ledger-muted flex items-center justify-center mb-3">
                 <StoreIcon className="w-5 h-5" />
               </div>
               <p className="font-registry text-lg text-ledger-ink">
@@ -1117,118 +1214,107 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               <p className="text-sm text-ledger-muted mt-1 max-w-xs leading-relaxed">
                 {stores.length === 0
                   ? 'Créez la première vitrine pour démarrer votre activité.'
-                  : 'Modifiez la recherche ou retirez le filtre de statut.'}
+                  : 'Modifiez la recherche ou retirez un filtre.'}
               </p>
             </div>
           ) : (
-            <div>
-              {filteredStores.map((store) => {
-                const status = getStoreStatus(store);
-                const days = daysUntil(store.expires_at);
-                const currentProducts = store.current_products_count ?? 0;
-                const isBusy = actionId === store.id;
-                const isMenuOpen = menuOpenId === store.id;
-                const canPreview = Boolean(store.is_active) && days > 0;
+            filteredStores.map((store, index) => {
+              const status = getStoreStatus(store);
+              const days = daysUntil(store.expires_at);
+              const currentProducts = store.current_products_count ?? 0;
+              const isBusy = actionId === store.id;
+              const isMenuOpen = menuOpenId === store.id;
+              const canPreview = Boolean(store.is_active) && days > 0;
+              const plan = store.plan ?? planFromQuota(store.max_products);
+              const expiryTone = days <= 0 ? '#A33A2C' : days < 30 ? '#D98E24' : '#0E9F6E';
+              const quotaRatio = store.max_products > 0 ? currentProducts / store.max_products : 0;
+              const quotaTone = currentProducts >= store.max_products ? '#A33A2C' : quotaRatio >= 0.8 ? '#D98E24' : '#0E9F6E';
 
-                return (
-                  <div
-                    key={store.id}
-                    className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_120px_minmax(0,1.35fr)_120px_200px] gap-4 lg:gap-4 px-4 sm:px-5 py-4 border-b border-ledger-line last:border-b-0 hover:bg-ledger-paper/60 transition-colors"
-                  >
-                    <div className="flex items-start gap-3 min-w-0">
-                      <div className="w-11 h-11 shrink-0 border border-ledger-line bg-ledger-paper flex items-center justify-center overflow-hidden">
+              return (
+                <article
+                  key={store.id}
+                  className="ledger-rise rounded-2xl bg-ledger-surface p-4 shadow-card transition-shadow hover:shadow-lift"
+                  style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+                >
+                  <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <div className={`h-12 w-12 shrink-0 overflow-hidden rounded-xl flex items-center justify-center ${PLAN_MONOGRAM[plan]}`}>
                         {store.logo_url ? (
-                          <img src={store.logo_url} alt={store.name} className="w-full h-full object-cover" />
+                          <img src={store.logo_url} alt={store.name} className="h-full w-full object-cover" />
                         ) : (
-                          <span className="font-registry font-semibold text-lg text-ledger-ink">
-                            {store.name.charAt(0).toUpperCase()}
-                          </span>
+                          <span className="font-registry font-semibold text-lg">{store.name.charAt(0).toUpperCase()}</span>
                         )}
                       </div>
 
                       <div className="min-w-0">
-                        <div className="flex items-baseline gap-2 min-w-0">
-                          <h2 className="font-registry text-lg leading-tight text-ledger-ink truncate">
-                            {store.name}
-                          </h2>
-                          <span className="font-ledger-mono text-[11px] text-ledger-muted shrink-0">
-                            #{shortSerial(store)}
-                          </span>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <h2 className="font-registry text-lg leading-tight text-ledger-ink truncate">{store.name}</h2>
+                          <span className="font-ledger-mono text-xs text-ledger-muted">#{shortSerial(store)}</span>
+                          <PlanBadge plan={plan} />
+                          <StatusPill status={status} />
                         </div>
-                        <div className="flex items-center gap-1 text-xs text-ledger-muted mt-0.5">
-                          <MapPin className="w-3 h-3 shrink-0" />
-                          <span className="truncate">
-                            {store.city}{store.quarter ? `, ${store.quarter}` : ''}
-                          </span>
+                        <div className="mt-1 flex items-center gap-1 text-xs text-ledger-muted">
+                          <MapPin className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{store.city}{store.quarter ? `, ${store.quarter}` : ''}</span>
                         </div>
-                        <div className="mt-0.5 font-ledger-mono text-[11px] text-ledger-muted">
-                          {planLabel(store.plan ?? planFromQuota(store.max_products))} · {store.max_products} articles
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                          <button
+                            onClick={() => void copyText(store.license_key ?? '', 'Clé de licence copiée')}
+                            className={`inline-flex items-center gap-1 font-ledger-mono text-ledger-muted hover:text-ledger-ink transition-colors cursor-pointer ${FOCUS}`}
+                            title="Copier la clé de licence"
+                          >
+                            <Copy className="w-3 h-3" />
+                            {store.license_key ?? 'Sans clé'}
+                          </button>
+                          {(store.referral_code || store.referral_partner_name) && (
+                            <span className="inline-flex flex-wrap items-center gap-1.5 text-ledger-muted">
+                              <Gift className="w-3.5 h-3.5 shrink-0 text-ledger-brass" />
+                              <span className="font-ledger-mono text-ledger-ink">{store.referral_code ?? 'CODE'}</span>
+                              {store.referral_partner_name && <span>· {store.referral_partner_name}</span>}
+                              {Number(store.referral_credit_due) > 0 ? (
+                                <span className="font-medium text-ledger-red">· {formatFCFA(Number(store.referral_credit_due))} à verser</span>
+                              ) : store.referral_credit_status === 'paid' ? (
+                                <span className="font-medium text-ledger-green">· commission versée</span>
+                              ) : null}
+                            </span>
+                          )}
+                          {Number(store.amount_due) > 0 && (
+                            <span className="font-medium text-ledger-red">{formatFCFA(Number(store.amount_due))} dû</span>
+                          )}
                         </div>
-                        <button
-                          onClick={() => void copyText(store.license_key ?? '', 'Clé de licence copiée')}
-                          className={`mt-1.5 inline-flex items-center gap-1 font-ledger-mono text-[11px] text-ledger-muted hover:text-ledger-ink transition-colors cursor-pointer ${FOCUS}`}
-                          title="Copier la clé de licence"
-                        >
-                          <Copy className="w-3 h-3" />
-                          {store.license_key ?? 'Sans clé'}
-                        </button>
-                        {(store.referral_code || store.referral_partner_name) && (
-                          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-ledger-muted">
-                            <Gift className="w-3 h-3 shrink-0 text-ledger-brass" />
-                            <span className="font-ledger-mono text-ledger-ink">{store.referral_code ?? 'CODE'}</span>
-                            {store.referral_partner_name && <span>· {store.referral_partner_name}</span>}
-                            {Number(store.referral_credit_due) > 0 ? (
-                              <span className="font-medium text-ledger-red">
-                                · {formatFCFA(Number(store.referral_credit_due))} à verser
-                              </span>
-                            ) : store.referral_credit_status === 'paid' ? (
-                              <span className="font-medium text-ledger-green">· commission versée</span>
-                            ) : null}
-                          </span>
-                        )}
                       </div>
                     </div>
 
-                      <div className="lg:pt-1 flex flex-col gap-1">
-                        <StatusStamp status={status} />
-                        {Number(store.amount_due) > 0 && (
-                          <span className="text-[11px] text-ledger-red font-medium">
-                            {formatFCFA(Number(store.amount_due))} dû
-                          </span>
-                        )}
+                    <div className="flex items-center gap-5 lg:shrink-0">
+                      <div className="flex flex-col items-center gap-1">
+                        <RingMeter
+                          value={Math.max(0, Math.min(days, 365))}
+                          max={365}
+                          tone={expiryTone}
+                          label={days > 0 ? `${days} jours restants` : 'Licence échue'}
+                          center={days > 0 ? `${days}j` : '0'}
+                        />
+                        <span className="text-xs text-ledger-muted">échéance</span>
+                        <span className="font-ledger-mono text-xs tabular-nums text-ledger-ink">{formatDate(store.expires_at)}</span>
                       </div>
-
-                    <div className="lg:pt-0.5">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-ledger-mono text-sm tabular-nums text-ledger-ink">
-                          {formatDate(store.expires_at)}
-                        </span>
-                        <span className={`text-xs tabular-nums ${days <= 0 ? 'text-ledger-red font-medium' : days < 30 ? 'text-ledger-brass font-medium' : 'text-ledger-muted'}`}>
-                          {days > 0 ? `${days} j` : 'Échu'}
-                        </span>
+                      <div className="flex flex-col items-center gap-1">
+                        <RingMeter
+                          value={currentProducts}
+                          max={store.max_products}
+                          tone={quotaTone}
+                          label={`${currentProducts} articles sur ${store.max_products}`}
+                          center={currentProducts}
+                        />
+                        <span className="text-xs text-ledger-muted">quota</span>
+                        <span className="font-ledger-mono text-xs tabular-nums text-ledger-ink">/ {store.max_products}</span>
                       </div>
-                      <ExpiryMeter expiresAt={store.expires_at} />
-                      {Number(store.amount_due) > 0 && (
-                        <span className="mt-0.5 text-[11px] text-ledger-red font-medium">
-                          {formatFCFA(Number(store.amount_due))} à encaisser
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="lg:pt-0.5">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-ledger-mono text-sm tabular-nums text-ledger-ink">
-                          {currentProducts} / {store.max_products}
-                        </span>
-                      </div>
-                      <QuotaMeter current={currentProducts} max={store.max_products} />
                     </div>
 
                     <div className="flex items-center gap-2 lg:justify-end">
                       <button
                         onClick={() => openRenewDialog(store)}
                         disabled={isBusy}
-                        className={`inline-flex items-center justify-center gap-1.5 min-h-11 px-3 rounded-md border border-ledger-brass/60 bg-ledger-brass-soft/40 text-ledger-brass text-sm font-semibold transition-colors hover:bg-ledger-brass-soft disabled:opacity-50 cursor-pointer ${FOCUS}`}
+                        className={`inline-flex items-center justify-center gap-1.5 min-h-10 px-3.5 rounded-full border border-ledger-line bg-ledger-surface text-ledger-ink text-sm font-medium transition-colors hover:bg-ledger-paper disabled:opacity-50 cursor-pointer ${FOCUS}`}
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${isBusy ? 'animate-spin' : ''}`} />
                         Renouveler
@@ -1237,10 +1323,23 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                       <div className="relative">
                         <button
                           onClick={() => setMenuOpenId(isMenuOpen ? null : store.id)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'ArrowDown') {
+                              event.preventDefault();
+                              setMenuOpenId(store.id);
+                              requestAnimationFrame(() => {
+                                document
+                                  .querySelector<HTMLElement>(`[data-menu="${store.id}"] [role="menuitem"]:not([disabled])`)
+                                  ?.focus();
+                              });
+                            } else if (event.key === 'Escape') {
+                              setMenuOpenId(null);
+                            }
+                          }}
                           aria-haspopup="menu"
                           aria-expanded={isMenuOpen}
                           aria-label={`Autres actions pour ${store.name}`}
-                          className={`h-11 w-11 inline-flex items-center justify-center rounded-md border border-ledger-line text-ledger-muted hover:text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
+                          className={`h-10 w-10 inline-flex items-center justify-center rounded-full border border-ledger-line text-ledger-muted hover:text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
                         >
                           <MoreHorizontal className="w-4 h-4" />
                         </button>
@@ -1250,8 +1349,11 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                             <div className="fixed inset-0 z-30" onClick={() => setMenuOpenId(null)} />
                             <div
                               role="menu"
-                              className="absolute right-0 top-full mt-1 z-40 w-60 rounded-md border border-ledger-line bg-ledger-surface py-1 shadow-lg"
+                              data-menu={store.id}
+                              onKeyDown={handleMenuKeyDown}
+                              className="absolute right-0 top-full mt-1 z-40 w-64 rounded-xl border border-ledger-line bg-ledger-surface py-1.5 shadow-lift"
                             >
+                              <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-ledger-muted/80">Gérer</p>
                               <button
                                 role="menuitem"
                                 onClick={() => {
@@ -1306,6 +1408,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                                 Générer un nouveau PIN
                               </button>
                               <div className="my-1 border-t border-ledger-line" />
+                              <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-ledger-muted/80">Statut</p>
                               <button
                                 role="menuitem"
                                 onClick={() => requestToggleStatus(store)}
@@ -1333,17 +1436,17 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                       </div>
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                </article>
+              );
+            })
           )}
         </div>
       </div>
 
       {isCreateOpen && (
         <div className="fixed inset-0 z-50 flex sm:justify-end">
-          <div className="absolute inset-0 bg-ledger-ink/40" onClick={() => setIsCreateOpen(false)} />
-          <div className="relative flex h-full w-full sm:max-w-md flex-col bg-ledger-surface border-l border-ledger-line">
+          <div className="absolute inset-0 bg-ledger-ink/40 backdrop-blur-[1px]" onClick={() => setIsCreateOpen(false)} />
+          <div className="relative flex h-full w-full flex-col border-l border-ledger-line bg-ledger-surface shadow-lift sm:max-w-md sm:rounded-l-2xl">
             <div className="flex items-start justify-between gap-3 border-b border-ledger-line px-5 py-4">
               <div>
                 <h2 className="font-registry font-semibold text-xl text-ledger-ink">Créer une boutique</h2>
@@ -1362,6 +1465,10 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
             <form onSubmit={handleCreateStore} className="flex flex-1 flex-col overflow-hidden">
               <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
+              <div className="flex items-center gap-2 pt-1 text-xs font-medium text-ledger-muted">
+                <span>Identité</span>
+                <span className="h-px flex-1 bg-ledger-line" aria-hidden="true" />
+              </div>
               <div>
                 <label className={LABEL} htmlFor="store-name">Nom de la boutique</label>
                 <input
@@ -1419,6 +1526,10 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                 </div>
               </div>
 
+              <div className="flex items-center gap-2 pt-1 text-xs font-medium text-ledger-muted">
+                <span>Formule</span>
+                <span className="h-px flex-1 bg-ledger-line" aria-hidden="true" />
+              </div>
               <div>
                 <label className={LABEL}>Formule</label>
                 <div className="grid grid-cols-3 gap-2">
@@ -1438,7 +1549,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                         }`}
                       >
                         <span className="text-xs font-semibold font-ledger-mono">{definition.label}</span>
-                        <span className="text-[10px] text-ledger-muted">
+                        <span className="text-xs text-ledger-muted">
                           {definition.maxProducts} art. · {definition.price > 0 ? formatFCFA(definition.price) : 'Gratuit'}
                         </span>
                       </button>
@@ -1461,6 +1572,10 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                 </div>
               )}
 
+              <div className="flex items-center gap-2 pt-1 text-xs font-medium text-ledger-muted">
+                <span>Accès & durée</span>
+                <span className="h-px flex-1 bg-ledger-line" aria-hidden="true" />
+              </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className={LABEL} htmlFor="store-pin">PIN</label>
@@ -1536,10 +1651,10 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
       {createdAccess && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="fixed inset-0 bg-ledger-ink/50" onClick={() => setCreatedAccess(null)} />
-          <div className="relative w-full max-w-md bg-ledger-surface border border-ledger-line my-auto">
+          <div className="fixed inset-0 bg-ledger-ink/50 backdrop-blur-[2px]" onClick={() => setCreatedAccess(null)} />
+          <div className="relative my-auto w-full max-w-md overflow-hidden rounded-2xl bg-ledger-surface shadow-lift">
             <div className="border-b border-ledger-line px-6 py-5">
-              <div className="flex items-center justify-between text-[11px] font-ledger-mono text-ledger-muted">
+              <div className="flex items-center justify-between text-xs font-ledger-mono text-ledger-muted">
                 <span>Acte d'accès</span>
                 <span>#{shortSerial(createdAccess.store)}</span>
               </div>
@@ -1655,9 +1770,9 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
             onClick={() => {
               if (!isGeneratingPdf) setPdfTarget(null);
             }}
-            className="fixed inset-0 bg-ledger-ink/50"
+            className="fixed inset-0 bg-ledger-ink/50 backdrop-blur-[2px]"
           />
-          <div className="relative w-full max-w-md bg-ledger-surface border border-ledger-line my-auto">
+          <div className="relative my-auto w-full max-w-md overflow-hidden rounded-2xl bg-ledger-surface shadow-lift">
             <div className="flex items-start justify-between gap-3 border-b border-ledger-line px-5 py-4">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-md bg-ledger-brass-soft text-ledger-brass border border-ledger-brass/30 flex items-center justify-center shrink-0">
@@ -1732,7 +1847,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                 </button>
               </div>
 
-              <p className="text-[11px] text-ledger-muted leading-relaxed text-center">
+              <p className="text-xs text-ledger-muted leading-relaxed text-center">
                 Le PDF se termine par une note de confidentialité.
               </p>
             </div>
@@ -1742,12 +1857,12 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
       {confirmRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-ledger-ink/50" onClick={() => setConfirmRequest(null)} />
+          <div className="absolute inset-0 bg-ledger-ink/50 backdrop-blur-[2px]" onClick={() => setConfirmRequest(null)} />
           <div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="confirm-title"
-            className="relative w-full max-w-sm bg-ledger-surface border border-ledger-line p-6"
+            className="relative w-full max-w-sm rounded-2xl bg-ledger-surface p-6 shadow-lift"
           >
             <h2 id="confirm-title" className="font-registry font-semibold text-xl text-ledger-ink">
               {confirmRequest.title}
@@ -1783,14 +1898,14 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-ledger-ink/50"
+            className="absolute inset-0 bg-ledger-ink/50 backdrop-blur-[2px]"
             onClick={() => { if (!isDeleting) setDeleteTarget(null); }}
           />
           <div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-title"
-            className="relative w-full max-w-md bg-ledger-surface border border-ledger-line p-6"
+            className="relative w-full max-w-md rounded-2xl bg-ledger-surface p-6 shadow-lift"
           >
             <h2 id="delete-title" className="font-registry font-semibold text-xl text-ledger-ink">
               Supprimer {deleteTarget.name} ?
@@ -1843,10 +1958,10 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
       {quotaTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-ledger-ink/50" onClick={() => setQuotaTarget(null)} />
+          <div className="absolute inset-0 bg-ledger-ink/50 backdrop-blur-[2px]" onClick={() => setQuotaTarget(null)} />
           <form
             onSubmit={submitQuota}
-            className="relative w-full max-w-sm bg-ledger-surface border border-ledger-line p-6"
+            className="relative w-full max-w-sm rounded-2xl bg-ledger-surface p-6 shadow-lift"
           >
             <h2 className="font-registry font-semibold text-xl text-ledger-ink">Modifier le quota</h2>
             <p className="text-sm text-ledger-muted mt-2 leading-relaxed">
@@ -1889,10 +2004,10 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
       {renewTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-ledger-ink/50" onClick={() => setRenewTarget(null)} />
+          <div className="absolute inset-0 bg-ledger-ink/50 backdrop-blur-[2px]" onClick={() => setRenewTarget(null)} />
           <form
             onSubmit={submitRenew}
-            className="relative w-full max-w-sm bg-ledger-surface border border-ledger-line p-6 space-y-4"
+            className="relative w-full max-w-sm rounded-2xl bg-ledger-surface p-6 shadow-lift space-y-4"
           >
             <h2 className="font-registry font-semibold text-xl text-ledger-ink">Renouveler la licence</h2>
             <p className="text-sm text-ledger-muted leading-relaxed">
@@ -1923,7 +2038,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                       }`}
                     >
                       <span className="text-xs font-semibold font-ledger-mono">{definition.label}</span>
-                      <span className="text-[10px] text-ledger-muted">
+                      <span className="text-xs text-ledger-muted">
                         {definition.maxProducts} art. · {definition.price > 0 ? formatFCFA(definition.price) : 'Gratuit'}
                       </span>
                     </button>
@@ -2024,7 +2139,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                     }),
                   )}
                 </span>
-                <span className="text-[11px] text-ledger-muted">Montant à encaisser</span>
+                <span className="text-xs text-ledger-muted">Montant à encaisser</span>
               </div>
             </div>
 
@@ -2050,8 +2165,8 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
       {isNotifModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="absolute inset-0 bg-ledger-ink/50" onClick={() => setIsNotifModalOpen(false)} />
-          <div className="relative w-full max-w-lg bg-ledger-surface border border-ledger-line my-auto">
+          <div className="absolute inset-0 bg-ledger-ink/50 backdrop-blur-[2px]" onClick={() => setIsNotifModalOpen(false)} />
+          <div className="relative my-auto w-full max-w-lg overflow-hidden rounded-2xl bg-ledger-surface shadow-lift">
             <div className="flex items-start justify-between gap-3 border-b border-ledger-line px-5 py-4">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-md bg-ledger-brass-soft text-ledger-brass flex items-center justify-center shrink-0">

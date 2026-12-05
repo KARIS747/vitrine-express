@@ -55,6 +55,7 @@ export interface AdminAnalytics {
     referralPaid: number;
   };
   campaigns: { campaign: string; total: number }[];
+  daily: { day: string; landingOpens: number; storeCreated: number; whatsappClicks: number }[];
   recentStores: {
     id: string;
     name: string;

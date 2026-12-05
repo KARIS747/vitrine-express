@@ -29,6 +29,32 @@ export const onRequestGet = async (context: { request: Request; env: SecurityEnv
     const campaigns = await db
       .prepare("SELECT campaign, COUNT(*) AS total FROM analytics_events WHERE campaign IS NOT NULL AND campaign <> '' GROUP BY campaign ORDER BY total DESC LIMIT 5")
       .all();
+    const days: string[] = [];
+    for (let offset = 29; offset >= 0; offset -= 1) {
+      const date = new Date();
+      date.setUTCDate(date.getUTCDate() - offset);
+      days.push(date.toISOString().slice(0, 10));
+    }
+    const dailyRows = await db
+      .prepare(`
+        SELECT substr(created_at, 1, 10) AS day, event, COUNT(*) AS total
+        FROM analytics_events
+        WHERE created_at >= ?
+        GROUP BY day, event
+      `)
+      .bind(`${days[0]}T00:00:00`)
+      .all();
+    const dailyMap = new Map(
+      days.map((day) => [day, { day, landingOpens: 0, storeCreated: 0, whatsappClicks: 0 }]),
+    );
+    for (const row of dailyRows.results ?? []) {
+      const entry = dailyMap.get(String(row.day));
+      if (!entry) continue;
+      const total = Number(row.total) || 0;
+      if (row.event === 'landing_open') entry.landingOpens = total;
+      else if (row.event === 'store_created') entry.storeCreated = total;
+      else if (row.event === 'whatsapp_order_click') entry.whatsappClicks = total;
+    }
     const storesRow = await db.prepare('SELECT COUNT(*) AS total FROM stores').first();
     const activeStoresRow = await db.prepare('SELECT COUNT(DISTINCT store_id) AS total FROM products').first();
     const planRows = await db
@@ -88,8 +114,9 @@ export const onRequestGet = async (context: { request: Request; env: SecurityEnv
       },
       campaigns: campaigns.results ?? [],
       recentStores: recent.results ?? [],
+      daily: Array.from(dailyMap.values()),
     });
   } catch {
-    return json({ success: true, totals: emptyTotals, campaigns: [], recentStores: [] });
+    return json({ success: true, totals: emptyTotals, campaigns: [], recentStores: [], daily: [] });
   }
 };

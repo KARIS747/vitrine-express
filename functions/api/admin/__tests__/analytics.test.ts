@@ -47,5 +47,8 @@ describe('Admin API: GET /api/admin/analytics', () => {
       storesWithProducts: 1,
     });
     expect(data.campaigns).toEqual([{ campaign: 'douala', total: 2 }]);
+    expect(data.daily).toHaveLength(30);
+    const activeDay = data.daily.find((entry: any) => entry.day === '2026-11-26');
+    expect(activeDay).toMatchObject({ landingOpens: 2, whatsappClicks: 1, storeCreated: 0 });
   });
 });

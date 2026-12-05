@@ -431,6 +431,21 @@ export function createMockD1(initial: MockD1Options = {}) {
               })),
           };
         }
+        if (norm.includes('from analytics_events') && norm.includes('group by day')) {
+          const since = String(params[0] ?? '');
+          const counts = new Map<string, { day: string; event: string; total: number }>();
+          for (const item of analyticsEvents) {
+            const createdAt = String(item.created_at ?? '');
+            if (since && createdAt < since) continue;
+            const day = createdAt.slice(0, 10);
+            const event = String(item.event ?? '');
+            const key = `${day}|${event}`;
+            const entry = counts.get(key) ?? { day, event, total: 0 };
+            entry.total += 1;
+            counts.set(key, entry);
+          }
+          return { results: Array.from(counts.values()) };
+        }
         if (norm.includes('from analytics_events') && norm.includes('group by')) {
           const groupByCampaign = norm.includes('group by campaign');
           const keyField = groupByCampaign ? 'campaign' : 'event';

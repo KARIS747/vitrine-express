@@ -77,3 +77,43 @@
 .group:hover .store-title-hover {
   color: var(--store-primary);
 }
+
+/* Admin register: subtle dot grid on the paper background */
+.ledger-grid {
+  background-image: radial-gradient(rgba(16, 32, 27, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: -11px -11px;
+}
+
+/* Admin register: one orchestrated entrance */
+@keyframes ledger-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ledger-rise {
+  animation: ledger-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ledger-draw {
+  from {
+    stroke-dashoffset: var(--dash, 1000);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ledger-rise,
+  .ledger-rise * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
