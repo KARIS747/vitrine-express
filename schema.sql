@@ -1560,3 +1560,28 @@ CREATE TABLE IF NOT EXISTS notification_reads (
 
 CREATE INDEX IF NOT EXISTS idx_notif_reads_store ON notification_reads(store_id);
 
+-- 10. Transactions de paiement en ligne (GeniusPay)
+CREATE TABLE IF NOT EXISTS payment_transactions (
+    id TEXT PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    plan TEXT NOT NULL,
+    months INTEGER NOT NULL DEFAULT 12,
+    amount INTEGER NOT NULL,
+    currency TEXT NOT NULL DEFAULT 'XAF',
+    provider TEXT NOT NULL DEFAULT 'geniuspay',
+    provider_reference TEXT UNIQUE,
+    provider_payment_id TEXT,
+    checkout_url TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    promo_applied INTEGER NOT NULL DEFAULT 0,
+    metadata TEXT,
+    paid_at TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_payment_transactions_store ON payment_transactions(store_id);
+CREATE INDEX IF NOT EXISTS idx_payment_transactions_status ON payment_transactions(status);
+CREATE INDEX IF NOT EXISTS idx_payment_transactions_provider_ref ON payment_transactions(provider_reference);
+

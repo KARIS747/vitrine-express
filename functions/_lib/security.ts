@@ -7,6 +7,9 @@ export interface SecurityEnv {
   DB: any;
   ADMIN_KEY?: string;
   PIN_PEPPER?: string;
+  GENIUSPAY_PUBLIC_KEY?: string;
+  GENIUSPAY_SECRET_KEY?: string;
+  GENIUSPAY_WEBHOOK_SECRET?: string;
 }
 
 const encoder = new TextEncoder();

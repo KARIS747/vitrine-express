@@ -27,6 +27,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  CreditCard,
   Download,
   ExternalLink,
   Eye,
@@ -103,6 +104,18 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
   const [createdPin, setCreatedPin] = useState('');
   const [isCopied, setIsCopied] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [isPayingOnline, setIsPayingOnline] = useState(false);
+
+  const handlePayPendingPlan = async (plan: 'pro' | 'premium') => {
+    setIsPayingOnline(true);
+    const res = await dbService.initMerchantPayment(plan, 12);
+    if (res.success && res.checkoutUrl) {
+      window.location.href = res.checkoutUrl;
+      return;
+    }
+    setIsPayingOnline(false);
+    toast.error(res.error || 'Impossible de lancer le paiement en ligne.');
+  };
   const [pendingPlanInfo, setPendingPlanInfo] = useState<{
     plan: 'decouverte' | 'pro' | 'premium';
     promoCode: string;
@@ -428,21 +441,32 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
               <p className="text-[11px] text-ink-600 dark:text-ink-400 leading-relaxed mb-3">
                 Votre vitrine est active en mode découverte. Pour débloquer votre quota de {pendingPlanInfo.plan === 'pro' ? '30 articles' : 'produits illimités'}, finalisez votre souscription par Orange Money ou MTN MoMo auprès d'un conseiller VitrineExpress.
               </p>
-              <a
-                href={`https://wa.me/237681610040?text=${encodeURIComponent(
-                  `Bonjour, je viens de créer la boutique ${createdStore.name} sur VitrineExpress et je souhaite activer le ${
-                    pendingPlanInfo.plan === 'pro' ? 'Plan Pro (30 articles)' : 'Plan Premium (Illimité)'
-                  }${
-                    pendingPlanInfo.promoApplied ? ` avec le code promo ${pendingPlanInfo.promoCode}` : ''
-                  } (${pendingPlanInfo.priceDue.toLocaleString('fr-FR')} FCFA). Voici le lien : ${fullStoreUrl}. Comment puis-je régler par Orange Money ou MTN MoMo ?`,
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs transition-colors shadow-xs"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>Finaliser l'activation avec un conseiller sur WhatsApp</span>
-              </a>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  disabled={isPayingOnline}
+                  onClick={() => handlePayPendingPlan(pendingPlanInfo.plan as 'pro' | 'premium')}
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
+                >
+                  {isPayingOnline ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
+                  <span>Payer en ligne maintenant ({pendingPlanInfo.priceDue.toLocaleString('fr-FR')} FCFA)</span>
+                </button>
+                <a
+                  href={`https://wa.me/237681610040?text=${encodeURIComponent(
+                    `Bonjour, je viens de créer la boutique ${createdStore.name} sur VitrineExpress et je souhaite activer le ${
+                      pendingPlanInfo.plan === 'pro' ? 'Plan Pro (30 articles)' : 'Plan Premium (Illimité)'
+                    }${
+                      pendingPlanInfo.promoApplied ? ` avec le code promo ${pendingPlanInfo.promoCode}` : ''
+                    } (${pendingPlanInfo.priceDue.toLocaleString('fr-FR')} FCFA). Voici le lien : ${fullStoreUrl}. Comment puis-je régler par Orange Money ou MTN MoMo ?`,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs transition-colors shadow-xs"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Ou finaliser avec un conseiller sur WhatsApp</span>
+                </a>
+              </div>
             </div>
           )}
 

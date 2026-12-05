@@ -921,6 +921,58 @@ class DatabaseService {
       return { success: false, notifications: [], error: 'Erreur réseau' };
     }
   }
+
+  // ----------------------------------------------------------
+  //  PAIEMENTS EN LIGNE (GENIUSPAY)
+  // ----------------------------------------------------------
+
+  async initMerchantPayment(
+    plan: 'pro' | 'premium',
+    months = 12,
+  ): Promise<{
+    success: boolean;
+    transactionId?: string;
+    checkoutUrl?: string;
+    amount?: number;
+    promoApplied?: boolean;
+    error?: string;
+  }> {
+    try {
+      const res = await fetch(`${API_BASE}/merchant/payments/init`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan, months }),
+      });
+      const data = await parseJson(res);
+      if (!res.ok || !data.success || !data.checkoutUrl) {
+        return { success: false, error: data.error ?? 'Impossible de lancer le paiement en ligne' };
+      }
+      return {
+        success: true,
+        transactionId: data.transactionId,
+        checkoutUrl: data.checkoutUrl,
+        amount: data.amount,
+        promoApplied: Boolean(data.promoApplied),
+      };
+    } catch {
+      return { success: false, error: 'Erreur réseau' };
+    }
+  }
+
+  async getMerchantPaymentStatus(
+    txId: string,
+  ): Promise<{ success: boolean; transaction?: any; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/merchant/payments/${encodeURIComponent(txId)}`);
+      const data = await parseJson(res);
+      if (!res.ok || !data.success) {
+        return { success: false, error: data.error ?? 'Transaction introuvable' };
+      }
+      return { success: true, transaction: data.transaction };
+    } catch {
+      return { success: false, error: 'Erreur réseau' };
+    }
+  }
 }
 
 export const dbService = new DatabaseService();

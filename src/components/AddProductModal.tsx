@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Product, Category, Store } from '../types';
 import { dbService } from '../services/db';
 import { compressProductImage, CompressionResult } from '../utils/imageCompression';
-import { X, Upload, Check, AlertCircle, Plus, Image as ImageIcon, MessageCircle } from 'lucide-react';
+import { X, Upload, Check, AlertCircle, Plus, Image as ImageIcon, MessageCircle, CreditCard, Loader2 } from 'lucide-react';
 import { ImageUploadDropzone } from './ImageUploadDropzone';
 import { toast } from 'sonner';
 
@@ -25,6 +25,18 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   currentProductCount
 }) => {
   const [name, setName] = useState('');
+  const [payingPlan, setPayingPlan] = useState<'pro' | 'premium' | null>(null);
+
+  const handlePayUpgrade = async (plan: 'pro' | 'premium') => {
+    setPayingPlan(plan);
+    const res = await dbService.initMerchantPayment(plan, 12);
+    if (res.success && res.checkoutUrl) {
+      window.location.href = res.checkoutUrl;
+      return;
+    }
+    setPayingPlan(null);
+    toast.error(res.error || 'Impossible de lancer le paiement');
+  };
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
   const [categoryId, setCategoryId] = useState(categories[0]?.id || '');
@@ -190,7 +202,27 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                     Votre formule actuelle autorise jusqu'à {maxProducts} articles. Passez au Plan Pro pour ajouter plus de produits :
                   </div>
                 </div>
-                <div className="flex items-center gap-2 pt-1 border-t border-amber-200/60">
+                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-amber-200/60">
+                  {maxProducts < 30 && (
+                    <button
+                      type="button"
+                      disabled={payingPlan !== null}
+                      onClick={() => handlePayUpgrade('pro')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-semibold text-xs shadow-xs transition-colors"
+                    >
+                      {payingPlan === 'pro' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
+                      <span>Payer Plan Pro</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={payingPlan !== null}
+                    onClick={() => handlePayUpgrade('premium')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-semibold text-xs shadow-xs transition-colors"
+                  >
+                    {payingPlan === 'premium' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
+                    <span>Payer Plan Premium</span>
+                  </button>
                   <a
                     href={`https://wa.me/237681610040?text=${encodeURIComponent(`Bonjour, je suis la boutique ${store.name} (${store.slug}). J'ai atteint la limite de ${maxProducts} produits et je souhaite passer au Plan Pro.`)}`}
                     target="_blank"

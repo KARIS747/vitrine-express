@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Store, Category, Product, InAppNotification } from '../types';
 import { dbService, StoreSettingsPayload } from '../services/db';
 import { formatFCFA, formatDate } from '../utils/formatters';
+import { planPrice, PLANS } from '../utils/plans';
 import { useLanguage } from '../utils/i18n';
 import { AvailabilityBadge } from '../components/AvailabilityBadge';
 import { AddProductModal } from '../components/AddProductModal';
@@ -24,7 +25,9 @@ import {
   Settings2,
   CheckCircle2,
   Clock,
+  CreditCard,
   ExternalLink,
+  Loader2,
   LogOut,
   MessageCircle,
   X,
@@ -53,6 +56,51 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  const [payingPlan, setPayingPlan] = useState<'pro' | 'premium' | null>(null);
+
+  const hasPromoDiscount =
+    Number(store.referral_discount_eligible) === 1 && Number(store.referral_discount_used) === 0;
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paymentStatus = params.get('payment');
+    const txId = params.get('tx');
+    if (!paymentStatus) return;
+
+    const cleanUrl = `${window.location.pathname}`;
+    window.history.replaceState({}, '', cleanUrl);
+
+    if (paymentStatus === 'error') {
+      toast.error(language === 'fr' ? 'Le paiement n’a pas abouti ou a été annulé.' : 'Payment failed or was cancelled.');
+      return;
+    }
+
+    if (paymentStatus === 'success') {
+      (async () => {
+        if (txId) {
+          const res = await dbService.getMerchantPaymentStatus(txId);
+          if (res.success && res.transaction?.status === 'paid') {
+            toast.success(language === 'fr' ? 'Paiement confirmé ! Votre abonnement est actif.' : 'Payment confirmed! Your subscription is active.');
+            await onRefresh();
+            return;
+          }
+        }
+        toast.info(language === 'fr' ? 'Paiement en cours de confirmation...' : 'Payment confirmation in progress...');
+        await onRefresh();
+      })();
+    }
+  }, []);
+
+  const handleOnlinePayment = async (plan: 'pro' | 'premium') => {
+    setPayingPlan(plan);
+    const res = await dbService.initMerchantPayment(plan, 12);
+    if (res.success && res.checkoutUrl) {
+      window.location.href = res.checkoutUrl;
+      return;
+    }
+    setPayingPlan(null);
+    toast.error(res.error || (language === 'fr' ? 'Impossible de lancer le paiement' : 'Unable to start payment'));
+  };
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [restockModalProduct, setRestockModalProduct] = useState<Product | null>(null);
   const [tempRestockDate, setTempRestockDate] = useState('');
@@ -489,17 +537,47 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
             </p>
 
             {isLimitReached && (
-              <div className="mt-3 p-3 rounded-xl bg-amber-50/80 border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
-                <div>
-                  <span className="text-xs font-bold text-amber-950 flex items-center gap-1">
-                    <ArrowUpRight className="w-3.5 h-3.5 text-amber-600" />
-                    Passer au Plan Pro
-                  </span>
-                  <span className="text-[11px] text-amber-800">
-                    Débloquez 30 articles ou l'illimité avec un conseiller :
-                  </span>
+              <div className="mt-3 p-3 rounded-xl bg-amber-50/80 border border-amber-200 flex flex-col gap-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <span className="text-xs font-bold text-amber-950 flex items-center gap-1">
+                      <ArrowUpRight className="w-3.5 h-3.5 text-amber-600" />
+                      {maxProducts < PLANS.pro.maxProducts ? 'Passer au Plan Pro ou Premium' : 'Passer au Plan Premium (Illimité)'}
+                    </span>
+                    <span className="text-[11px] text-amber-800">
+                      Payez en ligne (Orange Money, MTN MoMo) ou via un conseiller :
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  {maxProducts < PLANS.pro.maxProducts && (
+                    <button
+                      type="button"
+                      disabled={payingPlan !== null}
+                      onClick={() => handleOnlinePayment('pro')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-xs font-semibold shadow-xs transition-colors"
+                    >
+                      {payingPlan === 'pro' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <CreditCard className="w-3.5 h-3.5" />
+                      )}
+                      <span>Plan Pro · {formatFCFA(planPrice('pro', hasPromoDiscount))}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={payingPlan !== null}
+                    onClick={() => handleOnlinePayment('premium')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-semibold shadow-xs transition-colors"
+                  >
+                    {payingPlan === 'premium' ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <CreditCard className="w-3.5 h-3.5" />
+                    )}
+                    <span>Plan Premium · {formatFCFA(planPrice('premium', hasPromoDiscount))}</span>
+                  </button>
                   <a
                     href={`https://wa.me/237681610040?text=${encodeURIComponent(`Bonjour, je suis la boutique ${store.name} (${store.slug}). J'ai atteint mon quota de ${maxProducts} produits et je souhaite passer au Plan Pro.`)}`}
                     target="_blank"
