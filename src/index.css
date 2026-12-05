@@ -98,7 +98,7 @@
 }
 
 .ledger-rise {
-  animation: ledger-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ledger-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes ledger-draw {

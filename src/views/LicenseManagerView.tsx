@@ -1233,7 +1233,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               return (
                 <article
                   key={store.id}
-                  className="ledger-rise rounded-2xl bg-ledger-surface p-4 shadow-card transition-shadow hover:shadow-lift"
+                  className={`ledger-rise relative rounded-2xl bg-ledger-surface p-4 shadow-card transition-shadow hover:shadow-lift ${isMenuOpen ? 'z-30' : ''}`}
                   style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
                 >
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
