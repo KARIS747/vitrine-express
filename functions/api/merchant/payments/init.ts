@@ -58,7 +58,7 @@ export const onRequestPost = async (context: { request: Request; env: SecurityEn
       .prepare(
         `INSERT INTO payment_transactions (
            id, store_id, plan, months, amount, currency, provider, status, promo_applied, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, 'XAF', 'geniuspay', 'pending', ?, ?, ?)`,
+         ) VALUES (?, ?, ?, ?, ?, 'XOF', 'geniuspay', 'pending', ?, ?, ?)`,
       )
       .bind(txId, store.id, plan, months, amount, promoApplied ? 1 : 0, nowIso, nowIso)
       .run();
@@ -67,7 +67,7 @@ export const onRequestPost = async (context: { request: Request; env: SecurityEn
       publicKey,
       secretKey,
       amount,
-      currency: "XAF",
+      currency: "XOF",
       description: `Abonnement VitrineExpress — Plan ${PLANS[plan].label} (${months} mois) — ${store.name}`,
       customer: {
         name: store.name,
@@ -101,7 +101,7 @@ export const onRequestPost = async (context: { request: Request; env: SecurityEn
       reference: gp.reference,
       checkoutUrl: gp.checkoutUrl,
       amount,
-      currency: "XAF",
+      currency: "XOF",
       plan,
       months,
       promoApplied,

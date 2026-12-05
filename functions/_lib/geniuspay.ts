@@ -35,12 +35,13 @@ export async function createGeniusPayPayment(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      "Accept": "application/json",
       "X-API-Key": params.publicKey,
       "X-API-Secret": params.secretKey,
     },
     body: JSON.stringify({
       amount: params.amount,
-      currency: params.currency || "XAF",
+      currency: params.currency || "XOF",
       description: params.description.slice(0, 500),
       customer: params.customer,
       success_url: params.successUrl,
