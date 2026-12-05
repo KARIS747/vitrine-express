@@ -224,7 +224,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                     <span>Payer Plan Premium</span>
                   </button>
                   <a
-                    href={`https://wa.me/237681610040?text=${encodeURIComponent(`Bonjour, je suis la boutique ${store.name} (${store.slug}). J'ai atteint la limite de ${maxProducts} produits et je souhaite passer au Plan Pro.`)}`}
+                    href={`https://wa.me/237681266058?text=${encodeURIComponent(`Bonjour, je suis la boutique ${store.name} (${store.slug}). J'ai atteint la limite de ${maxProducts} produits et je souhaite passer au Plan Pro.`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition-colors"

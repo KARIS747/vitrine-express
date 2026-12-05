@@ -451,7 +451,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                   <span>Payer en ligne maintenant ({pendingPlanInfo.priceDue.toLocaleString('fr-FR')} FCFA)</span>
                 </button>
                 <a
-                  href={`https://wa.me/237681610040?text=${encodeURIComponent(
+                  href={`https://wa.me/237681266058?text=${encodeURIComponent(
                     `Bonjour, je viens de créer la boutique ${createdStore.name} sur VitrineExpress et je souhaite activer le ${
                       pendingPlanInfo.plan === 'pro' ? 'Plan Pro (30 articles)' : 'Plan Premium (Illimité)'
                     }${
