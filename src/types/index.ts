@@ -34,6 +34,11 @@ export interface Store {
   referral_discount_used?: number;
   referral_discount_available?: boolean | number;
   referred_by_name?: string | null;
+  referral_code?: string | null;
+  referral_partner_name?: string | null;
+  referral_credit_status?: 'due' | 'paid' | 'cancelled' | null;
+  referral_credit_due?: number;
+  referral_credit_paid?: number;
 }
 
 export interface ReferralCodeSummary {

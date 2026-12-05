@@ -52,6 +52,11 @@ export function createMockD1(initial: MockD1Options = {}) {
       license_status: latestLicense?.status ?? null,
       referred_by_name: st.referral_discount_partner_name_snapshot ?? null,
       referral_discount_available: Number(st.referral_discount_eligible) === 1 && Number(st.referral_discount_used) === 0 ? 1 : 0,
+      referral_code: referralCodes.find((code) => code.id === st.referred_by_code_id)?.code ?? null,
+      referral_partner_name: referralPartners.find((partner) => partner.id === referralCodes.find((code) => code.id === st.referred_by_code_id)?.partner_id)?.name ?? null,
+      referral_credit_status: referralCredits.filter((credit) => credit.referred_store_id === storeId).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).pop()?.status ?? null,
+      referral_credit_due: referralCredits.filter((credit) => credit.referred_store_id === storeId && credit.status === 'due').reduce((sum, credit) => sum + (Number(credit.amount) || 0), 0),
+      referral_credit_paid: referralCredits.filter((credit) => credit.referred_store_id === storeId && credit.status === 'paid').reduce((sum, credit) => sum + (Number(credit.amount) || 0), 0),
     };
   }
 
@@ -261,7 +266,7 @@ export function createMockD1(initial: MockD1Options = {}) {
               .reduce((sum, credit) => sum + (Number(credit.amount) || 0), 0),
           };
         }
-        if (norm.includes('from referral_codes c') && norm.includes('join referral_partners p')) {
+        if (norm.includes('from referral_codes c') && norm.includes('join referral_partners p') && norm.includes('where c.code = ?')) {
           const code = String(params[0] ?? '').trim().toUpperCase();
           const row = referralCodes.find((item) => String(item.code ?? '').toUpperCase() === code && item.status === 'active');
           if (!row) return null;
@@ -311,6 +316,13 @@ export function createMockD1(initial: MockD1Options = {}) {
         }
         if (norm.includes('from referral_credits where referred_store_id')) {
           const referredId = params[0];
+          if (norm.includes('as due') && norm.includes('as paid')) {
+            const rows = referralCredits.filter((credit) => credit.referred_store_id === referredId);
+            return {
+              due: rows.filter((credit) => credit.status === 'due').reduce((sum, credit) => sum + (Number(credit.amount) || 0), 0),
+              paid: rows.filter((credit) => credit.status === 'paid').reduce((sum, credit) => sum + (Number(credit.amount) || 0), 0),
+            };
+          }
           return referralCredits.find((credit) => credit.referred_store_id === referredId) || null;
         }
         if (norm.includes('from stores where license_key')) {
@@ -720,6 +732,45 @@ export function createMockD1(initial: MockD1Options = {}) {
             }
           }
           return { success: true, meta: { changes } };
+        }
+        if (norm.includes('update referral_credits set referred_store_id = null')) {
+          const storeId = params[0];
+          let changes = 0;
+          referralCredits.forEach((credit) => {
+            if (credit.referred_store_id === storeId) {
+              credit.referred_store_id = null;
+              changes += 1;
+            }
+          });
+          return { success: true, meta: { changes } };
+        }
+        if (norm.includes('update referral_credits set referrer_store_id = null')) {
+          const storeId = params[0];
+          let changes = 0;
+          referralCredits.forEach((credit) => {
+            if (credit.referrer_store_id === storeId) {
+              credit.referrer_store_id = null;
+              changes += 1;
+            }
+          });
+          return { success: true, meta: { changes } };
+        }
+        if (norm.includes('update stores set referred_by_store_id = null')) {
+          const storeId = params[0];
+          let changes = 0;
+          stores.forEach((st) => {
+            if (st.referred_by_store_id === storeId) {
+              st.referred_by_store_id = null;
+              changes += 1;
+            }
+          });
+          return { success: true, meta: { changes } };
+        }
+        if (norm.includes('delete from stores where id = ?')) {
+          const id = params[0];
+          const idx = stores.findIndex((item) => item.id === id);
+          if (idx >= 0) stores.splice(idx, 1);
+          return { success: true, meta: { changes: idx >= 0 ? 1 : 0 } };
         }
         if (norm.includes('update stores set referred_by_code_id = null')) {
           const codeId = params[0];

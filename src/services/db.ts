@@ -45,8 +45,25 @@ export interface AdminAnalytics {
     whatsappClicks: number;
     stores: number;
     storesWithProducts: number;
+    storesActive: number;
+    storesExpired: number;
+    storesFree: number;
+    storesPro: number;
+    storesPremium: number;
+    referredStores: number;
+    referralDue: number;
+    referralPaid: number;
   };
   campaigns: { campaign: string; total: number }[];
+  recentStores: {
+    id: string;
+    name: string;
+    slug: string;
+    created_at: string;
+    max_products: number;
+    referral_code: string | null;
+    referral_partner_name: string | null;
+  }[];
 }
 
 export interface StoreSettingsPayload {
@@ -749,6 +766,27 @@ class DatabaseService {
       return res.ok
         ? { success: true, store: data.store, warning: data.warning }
         : { success: false, error: data.error ?? 'Erreur de mise à jour du quota' };
+    } catch {
+      return { success: false, error: 'Erreur réseau' };
+    }
+  }
+
+  async deleteStoreAsAdmin(storeId: string): Promise<{ success: boolean; error?: string; referralDue?: number; referralPaid?: number }> {
+    try {
+      const res = await fetch(`${API_BASE}/admin/licenses?storeId=${encodeURIComponent(storeId)}`, {
+        method: 'DELETE',
+      });
+      const data = await parseJson(res);
+      if (res.status === 401) {
+        this.clearAdminKey();
+      }
+      return res.ok
+        ? {
+            success: true,
+            referralDue: Number(data.referralCreditsKept?.due) || 0,
+            referralPaid: Number(data.referralCreditsKept?.paid) || 0,
+          }
+        : { success: false, error: data.error ?? 'Erreur de suppression' };
     } catch {
       return { success: false, error: 'Erreur réseau' };
     }

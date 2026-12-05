@@ -86,7 +86,12 @@ const STORE_SELECT = `
     CASE
       WHEN COALESCE(s.referral_discount_eligible, 0) = 1 AND COALESCE(s.referral_discount_used, 0) = 0
       THEN 1 ELSE 0
-    END AS referral_discount_available
+    END AS referral_discount_available,
+    (SELECT rc2.code FROM referral_codes rc2 WHERE rc2.id = s.referred_by_code_id) AS referral_code,
+    (SELECT rp2.name FROM referral_codes rc2 JOIN referral_partners rp2 ON rp2.id = rc2.partner_id WHERE rc2.id = s.referred_by_code_id) AS referral_partner_name,
+    (SELECT rc3.status FROM referral_credits rc3 WHERE rc3.referred_store_id = s.id ORDER BY rc3.created_at DESC LIMIT 1) AS referral_credit_status,
+    (SELECT COALESCE(SUM(rc3.amount), 0) FROM referral_credits rc3 WHERE rc3.referred_store_id = s.id AND rc3.status = 'due') AS referral_credit_due,
+    (SELECT COALESCE(SUM(rc3.amount), 0) FROM referral_credits rc3 WHERE rc3.referred_store_id = s.id AND rc3.status = 'paid') AS referral_credit_paid
   FROM stores s
 `;
 
@@ -572,6 +577,63 @@ export const onRequestPatch = async (context: { request: Request; env: Env }) =>
       store: withoutPinHash(updatedStore),
       ...(resetPin ? { pinCode: resetPin } : {}),
       ...responseExtra,
+    });
+  } catch (err: any) {
+    return json({ error: err.message || "Erreur serveur D1" }, 500);
+  }
+};
+
+export const onRequestDelete = async (context: { request: Request; env: Env }) => {
+  const denial = await guardAdmin(context.request, context.env);
+  if (denial) return denial;
+  const db = context.env.DB;
+
+  try {
+    const url = new URL(context.request.url);
+    const storeId = String(url.searchParams.get("storeId") ?? "").trim();
+    if (!storeId) return json({ error: "Boutique introuvable" }, 400);
+
+    const store = await db
+      .prepare(`SELECT id, name, slug FROM stores WHERE id = ?`)
+      .bind(storeId)
+      .first() as { id: string; name: string; slug: string } | null;
+    if (!store) return json({ error: "Boutique introuvable" }, 404);
+
+    const credits = await db
+      .prepare(`SELECT COALESCE(SUM(CASE WHEN status = 'due' THEN amount ELSE 0 END), 0) AS due, COALESCE(SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END), 0) AS paid FROM referral_credits WHERE referred_store_id = ?`)
+      .bind(storeId)
+      .first() as { due: number; paid: number } | null;
+
+    await db.batch([
+      db.prepare(`UPDATE referral_credits SET referred_store_id = NULL WHERE referred_store_id = ?`).bind(storeId),
+      db.prepare(`UPDATE referral_credits SET referrer_store_id = NULL WHERE referrer_store_id = ?`).bind(storeId),
+      db.prepare(`UPDATE stores SET referred_by_store_id = NULL WHERE referred_by_store_id = ?`).bind(storeId),
+      db.prepare(`DELETE FROM notification_reads WHERE notification_id IN (SELECT id FROM notifications WHERE store_id = ?)`).bind(storeId),
+      db.prepare(`DELETE FROM notifications WHERE store_id = ?`).bind(storeId),
+      db.prepare(`DELETE FROM products WHERE store_id = ?`).bind(storeId),
+      db.prepare(`DELETE FROM categories WHERE store_id = ?`).bind(storeId),
+      db.prepare(`DELETE FROM license_payments WHERE store_id = ?`).bind(storeId),
+      db.prepare(`DELETE FROM licenses WHERE store_id = ?`).bind(storeId),
+      db.prepare(`DELETE FROM payment_transactions WHERE store_id = ?`).bind(storeId),
+      db.prepare(`DELETE FROM sessions WHERE store_id = ?`).bind(storeId),
+      db.prepare(`DELETE FROM stores WHERE id = ?`).bind(storeId),
+    ]);
+
+    auditAdmin("delete", storeId, {
+      name: store.name,
+      slug: store.slug,
+      referralCreditsDue: Number(credits?.due) || 0,
+      referralCreditsPaid: Number(credits?.paid) || 0,
+    });
+
+    return json({
+      success: true,
+      deletedStoreId: storeId,
+      deletedStoreName: store.name,
+      referralCreditsKept: {
+        due: Number(credits?.due) || 0,
+        paid: Number(credits?.paid) || 0,
+      },
     });
   } catch (err: any) {
     return json({ error: err.message || "Erreur serveur D1" }, 500);

@@ -20,6 +20,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Bell,
+  CalendarDays,
   Check,
   CheckCircle2,
   Coins,
@@ -41,6 +42,7 @@ import {
   Search,
   ShieldCheck,
   Store as StoreIcon,
+  Trash2,
   X,
 } from 'lucide-react';
 
@@ -71,6 +73,25 @@ const LABEL = 'block text-sm font-medium text-ledger-ink mb-1.5';
 
 type StoreStatus = 'active' | 'expired' | 'suspended';
 type StatusFilter = 'all' | 'active' | 'expiring' | 'suspended';
+type SortOption = 'status' | 'recent' | 'oldest' | 'expiry' | 'name' | 'plan';
+type PlanFilter = 'all' | PlanId;
+type ReferralFilter = 'all' | 'referred' | 'credit-due';
+
+const SORT_OPTIONS: { value: SortOption; label: string }[] = [
+  { value: 'status', label: 'Statut puis échéance' },
+  { value: 'recent', label: 'Inscription récente' },
+  { value: 'oldest', label: 'Inscription ancienne' },
+  { value: 'expiry', label: 'Échéance proche' },
+  { value: 'name', label: 'Nom (A-Z)' },
+  { value: 'plan', label: 'Formule' },
+];
+
+function storeCreatedAt(store: Store): number {
+  const raw = String(store.created_at ?? '').trim().replace(' ', 'T');
+  if (!raw) return 0;
+  const value = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(raw) ? raw : `${raw}Z`).getTime();
+  return Number.isNaN(value) ? 0 : value;
+}
 
 interface ConfirmRequest {
   title: string;
@@ -217,15 +238,30 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
       whatsappClicks: 0,
       stores: 0,
       storesWithProducts: 0,
+      storesActive: 0,
+      storesExpired: 0,
+      storesFree: 0,
+      storesPro: 0,
+      storesPremium: 0,
+      referredStores: 0,
+      referralDue: 0,
+      referralPaid: 0,
     },
     campaigns: [],
+    recentStores: [],
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [planFilter, setPlanFilter] = useState<PlanFilter>('all');
+  const [referralFilter, setReferralFilter] = useState<ReferralFilter>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('status');
   const [actionId, setActionId] = useState<string | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Store | null>(null);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -597,6 +633,40 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
     });
   };
 
+  const requestDeleteStore = (store: Store) => {
+    setMenuOpenId(null);
+    setDeleteTarget(store);
+    setDeleteConfirmText('');
+  };
+
+  const handleDeleteStore = async () => {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    if (deleteConfirmText.trim() !== target.slug) {
+      toast.error(`Saisissez « ${target.slug} » pour confirmer`);
+      return;
+    }
+    setIsDeleting(true);
+    try {
+      const result = await dbService.deleteStoreAsAdmin(target.id);
+      if (result.success) {
+        setStores((current) => current.filter((item) => item.id !== target.id));
+        setDeleteTarget(null);
+        setDeleteConfirmText('');
+        await loadAnalytics();
+        toast.success(`${target.name} supprimée définitivement`);
+        if ((result.referralDue ?? 0) > 0) {
+          toast.warning(`Commission parrain conservée : ${formatFCFA(result.referralDue ?? 0)} due`);
+        }
+      } else {
+        toast.error(result.error ?? 'Erreur de suppression');
+        if (!dbService.isAdminAuthenticated()) setIsAuthenticated(false);
+      }
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const openQuotaDialog = (store: Store) => {
     setMenuOpenId(null);
     setQuotaTarget(store);
@@ -619,6 +689,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
   const filteredStores = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     const priority: Record<StoreStatus, number> = { expired: 0, active: 1, suspended: 2 };
+    const planOf = (store: Store) => store.plan ?? planFromQuota(store.max_products);
     return stores
       .filter((store) => {
         const days = daysUntil(store.expires_at);
@@ -628,28 +699,55 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
           (statusFilter === 'expiring' && Boolean(store.is_active) && days < 30) ||
           (statusFilter === 'active' && Boolean(store.is_active) && days >= 30);
         if (!matchesStatus) return false;
+        if (planFilter !== 'all' && planOf(store) !== planFilter) return false;
+        const hasReferral = Boolean(store.referral_code || store.referral_partner_name);
+        if (referralFilter === 'referred' && !hasReferral) return false;
+        if (referralFilter === 'credit-due' && !(Number(store.referral_credit_due) > 0)) return false;
         if (!query) return true;
         return (
           store.name.toLowerCase().includes(query) ||
           store.city.toLowerCase().includes(query) ||
           store.slug.toLowerCase().includes(query) ||
           (store.whatsapp_number ?? '').includes(query) ||
-          (store.license_key ?? '').toLowerCase().includes(query)
+          (store.license_key ?? '').toLowerCase().includes(query) ||
+          (store.referral_code ?? '').toLowerCase().includes(query) ||
+          (store.referral_partner_name ?? '').toLowerCase().includes(query)
         );
       })
       .sort((a, b) => {
-        const statusDiff = priority[getStoreStatus(a)] - priority[getStoreStatus(b)];
-        if (statusDiff !== 0) return statusDiff;
-        return new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime();
+        switch (sortBy) {
+          case 'recent':
+            return storeCreatedAt(b) - storeCreatedAt(a);
+          case 'oldest':
+            return storeCreatedAt(a) - storeCreatedAt(b);
+          case 'expiry':
+            return new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime();
+          case 'name':
+            return a.name.localeCompare(b.name, 'fr');
+          case 'plan': {
+            const order: Record<PlanId, number> = { premium: 0, pro: 1, decouverte: 2 };
+            return order[planOf(a)] - order[planOf(b)] || a.name.localeCompare(b.name, 'fr');
+          }
+          default: {
+            const statusDiff = priority[getStoreStatus(a)] - priority[getStoreStatus(b)];
+            if (statusDiff !== 0) return statusDiff;
+            return new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime();
+          }
+        }
       });
-  }, [searchQuery, statusFilter, stores]);
+  }, [searchQuery, statusFilter, planFilter, referralFilter, sortBy, stores]);
 
   const enRegleCount = stores.filter((store) => Boolean(store.is_active) && daysUntil(store.expires_at) >= 30).length;
   const aEcheanceCount = stores.filter((store) => Boolean(store.is_active) && daysUntil(store.expires_at) < 30).length;
   const suspenduesCount = stores.filter((store) => !store.is_active).length;
   const recordedRevenue = stores.reduce((total, store) => total + (Number(store.price_paid) || 0), 0);
   const outstandingRevenue = stores.reduce((total, store) => total + (Number(store.amount_due) || 0), 0);
-  const hasActiveFilter = statusFilter !== 'all' || searchQuery.trim().length > 0;
+  const hasActiveFilter =
+    statusFilter !== 'all' ||
+    planFilter !== 'all' ||
+    referralFilter !== 'all' ||
+    sortBy !== 'status' ||
+    searchQuery.trim().length > 0;
 
   const segments: { key: StatusFilter; label: string; count: number }[] = [
     { key: 'active', label: 'En règle', count: enRegleCount },
@@ -846,6 +944,48 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
           ))}
         </div>
 
+        <div className="grid grid-cols-2 border-b border-ledger-line sm:grid-cols-4">
+          {[
+            { label: 'Découverte', value: analytics.totals.storesFree, tone: 'text-ledger-ink' },
+            { label: 'Pro', value: analytics.totals.storesPro, tone: 'text-ledger-brass' },
+            { label: 'Premium', value: analytics.totals.storesPremium, tone: 'text-ledger-green' },
+            { label: 'Boutiques parrainées', value: analytics.totals.referredStores, tone: 'text-ledger-ink' },
+          ].map((metric, index) => (
+            <div
+              key={metric.label}
+              className={`py-3 sm:px-5 ${index > 0 ? 'border-l border-ledger-line pl-4 sm:pl-5' : 'pr-4 sm:pr-0'} ${index > 1 ? 'border-t border-ledger-line sm:border-t-0' : ''}`}
+            >
+              <span className={`block font-registry text-xl leading-none tabular-nums ${metric.tone}`}>
+                {metric.value}
+              </span>
+              <span className="block text-[11px] text-ledger-muted mt-1">{metric.label}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-ledger-line py-2.5 text-xs text-ledger-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <Gift className="w-3.5 h-3.5 text-ledger-brass" />
+            Commissions parrain à verser :
+            <span className={`font-medium tabular-nums ${analytics.totals.referralDue > 0 ? 'text-ledger-red' : 'text-ledger-ink'}`}>
+              {analytics.totals.referralDue > 0 ? formatFCFA(analytics.totals.referralDue) : '—'}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            Versées :
+            <span className="font-medium tabular-nums text-ledger-ink">
+              {analytics.totals.referralPaid > 0 ? formatFCFA(analytics.totals.referralPaid) : '—'}
+            </span>
+          </span>
+          {analytics.recentStores[0] && (
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays className="w-3.5 h-3.5" />
+              Dernière inscription :
+              <span className="text-ledger-ink font-medium">{analytics.recentStores[0].name}</span>
+            </span>
+          )}
+        </div>
+
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between py-3 text-xs text-ledger-muted border-b border-ledger-line">
           <span>
             {filteredStores.length} boutique{filteredStores.length > 1 ? 's' : ''} affichée{filteredStores.length > 1 ? 's' : ''}
@@ -879,11 +1019,45 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               className={`${FIELD} pl-9`}
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={planFilter}
+              onChange={(event) => setPlanFilter(event.target.value as PlanFilter)}
+              aria-label="Filtrer par formule"
+              className="min-h-11 rounded-md border border-ledger-line bg-white px-2.5 text-sm text-ledger-ink outline-none transition-colors focus:border-ledger-green focus:ring-2 focus:ring-ledger-green/15 cursor-pointer"
+            >
+              <option value="all">Toutes formules</option>
+              {PLAN_IDS.map((planId) => (
+                <option key={planId} value={planId}>{PLANS[planId].label}</option>
+              ))}
+            </select>
+            <select
+              value={referralFilter}
+              onChange={(event) => setReferralFilter(event.target.value as ReferralFilter)}
+              aria-label="Filtrer par parrainage"
+              className="min-h-11 rounded-md border border-ledger-line bg-white px-2.5 text-sm text-ledger-ink outline-none transition-colors focus:border-ledger-green focus:ring-2 focus:ring-ledger-green/15 cursor-pointer"
+            >
+              <option value="all">Tout parrainage</option>
+              <option value="referred">Parrainées</option>
+              <option value="credit-due">Commission due</option>
+            </select>
+            <select
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value as SortOption)}
+              aria-label="Trier les boutiques"
+              className="min-h-11 rounded-md border border-ledger-line bg-white px-2.5 text-sm text-ledger-ink outline-none transition-colors focus:border-ledger-green focus:ring-2 focus:ring-ledger-green/15 cursor-pointer"
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
             {hasActiveFilter && (
               <button
                 onClick={() => {
                   setStatusFilter('all');
+                  setPlanFilter('all');
+                  setReferralFilter('all');
+                  setSortBy('status');
                   setSearchQuery('');
                 }}
                 className={`min-h-11 px-3 text-sm text-ledger-muted hover:text-ledger-ink transition-colors cursor-pointer ${FOCUS}`}
@@ -998,9 +1172,18 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                           <Copy className="w-3 h-3" />
                           {store.license_key ?? 'Sans clé'}
                         </button>
-                        {store.referred_by_name && (
-                          <span className="mt-1 block text-[11px] text-ledger-muted">
-                            Filleul de {store.referred_by_name}
+                        {(store.referral_code || store.referral_partner_name) && (
+                          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-ledger-muted">
+                            <Gift className="w-3 h-3 shrink-0 text-ledger-brass" />
+                            <span className="font-ledger-mono text-ledger-ink">{store.referral_code ?? 'CODE'}</span>
+                            {store.referral_partner_name && <span>· {store.referral_partner_name}</span>}
+                            {Number(store.referral_credit_due) > 0 ? (
+                              <span className="font-medium text-ledger-red">
+                                · {formatFCFA(Number(store.referral_credit_due))} à verser
+                              </span>
+                            ) : store.referral_credit_status === 'paid' ? (
+                              <span className="font-medium text-ledger-green">· commission versée</span>
+                            ) : null}
                           </span>
                         )}
                       </div>
@@ -1134,6 +1317,15 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                                   <CheckCircle2 className="w-4 h-4" />
                                 )}
                                 {Boolean(store.is_active) ? 'Suspendre la vitrine' : 'Réactiver la vitrine'}
+                              </button>
+                              <div className="my-1 border-t border-ledger-line" />
+                              <button
+                                role="menuitem"
+                                onClick={() => requestDeleteStore(store)}
+                                className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-10 text-sm text-left text-ledger-red hover:bg-ledger-red-soft/50 transition-colors cursor-pointer ${FOCUS}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                                Supprimer la boutique
                               </button>
                             </div>
                           </>
@@ -1582,6 +1774,67 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                 }`}
               >
                 {confirmRequest.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-ledger-ink/50"
+            onClick={() => { if (!isDeleting) setDeleteTarget(null); }}
+          />
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-title"
+            className="relative w-full max-w-md bg-ledger-surface border border-ledger-line p-6"
+          >
+            <h2 id="delete-title" className="font-registry font-semibold text-xl text-ledger-ink">
+              Supprimer {deleteTarget.name} ?
+            </h2>
+            <p className="text-sm text-ledger-muted mt-2 leading-relaxed">
+              Action irréversible : la vitrine, ses {deleteTarget.current_products_count ?? 0} articles,
+              catégories, licence, paiements, notifications, sessions et transactions en ligne
+              seront définitivement effacés.
+            </p>
+            {(Number(deleteTarget.referral_credit_due) > 0 || Number(deleteTarget.referral_credit_paid) > 0) && (
+              <p className="mt-2 text-xs leading-relaxed text-ledger-brass">
+                Les commissions de parrainage sont conservées pour le partenaire
+                {Number(deleteTarget.referral_credit_due) > 0
+                  ? ` (${formatFCFA(Number(deleteTarget.referral_credit_due))} encore dues)`
+                  : ''}.
+              </p>
+            )}
+            <label htmlFor="delete-confirm" className={`${LABEL} mt-4`}>
+              Saisissez <span className="font-ledger-mono text-ledger-ink">{deleteTarget.slug}</span> pour confirmer
+            </label>
+            <input
+              id="delete-confirm"
+              value={deleteConfirmText}
+              onChange={(event) => setDeleteConfirmText(event.target.value)}
+              placeholder={deleteTarget.slug}
+              autoFocus
+              disabled={isDeleting}
+              className={`${FIELD} font-ledger-mono`}
+            />
+            <div className="flex items-center gap-2 mt-5">
+              <button
+                onClick={() => setDeleteTarget(null)}
+                disabled={isDeleting}
+                className={`flex-1 min-h-11 rounded-md border border-ledger-line text-sm font-medium text-ledger-ink hover:bg-ledger-paper transition-colors disabled:opacity-50 cursor-pointer ${FOCUS}`}
+              >
+                Annuler
+              </button>
+              <button
+                onClick={() => void handleDeleteStore()}
+                disabled={isDeleting || deleteConfirmText.trim() !== deleteTarget.slug}
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 min-h-11 rounded-md bg-ledger-red text-white text-sm font-semibold transition-colors hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${FOCUS}`}
+              >
+                {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                Supprimer
               </button>
             </div>
           </div>

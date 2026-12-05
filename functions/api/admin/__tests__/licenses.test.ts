@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { onRequestGet, onRequestPost, onRequestPatch } from '../licenses';
+import { onRequestGet, onRequestPost, onRequestPatch, onRequestDelete } from '../licenses';
 import { createMockD1 } from '../../../_lib/__tests__/mockD1';
 
 describe('Admin API: /api/admin/licenses', () => {
@@ -478,6 +478,52 @@ describe('Admin API: /api/admin/licenses', () => {
       expect(dataYear2.referralCommission).toBeUndefined();
       expect(db.referralCredits).toHaveLength(1);
 
+    });
+  });
+
+  describe('onRequestDelete (Remove Store)', () => {
+    const deleteUrl = (storeId: string) =>
+      new Request(`http://localhost/api/admin/licenses?storeId=${encodeURIComponent(storeId)}`, {
+        method: 'DELETE',
+        headers: authHeaders,
+      });
+
+    it('deletes the store and keeps partner referral credits', async () => {
+      const db = createMockD1({
+        stores: [sampleStore],
+        referral_credits: [
+          { id: 'credit_1', code_id: 'code_1', partner_id: 'partner_1', referred_store_id: 'store_123', amount: 800, status: 'due', created_at: '2026-11-01' },
+        ],
+      });
+
+      const res = await onRequestDelete({ request: deleteUrl('store_123'), env: { DB: db, ADMIN_KEY, PIN_PEPPER } });
+
+      expect(res.status).toBe(200);
+      const data = await res.json();
+      expect(data.success).toBe(true);
+      expect(data.referralCreditsKept.due).toBe(800);
+      expect(db.stores).toHaveLength(0);
+      expect(db.referralCredits).toHaveLength(1);
+      expect(db.referralCredits[0].referred_store_id).toBeNull();
+    });
+
+    it('returns 404 for an unknown store', async () => {
+      const db = createMockD1({ stores: [sampleStore] });
+
+      const res = await onRequestDelete({ request: deleteUrl('store_missing'), env: { DB: db, ADMIN_KEY, PIN_PEPPER } });
+
+      expect(res.status).toBe(404);
+      expect(db.stores).toHaveLength(1);
+    });
+
+    it('blocks request without admin key (401)', async () => {
+      const db = createMockD1({ stores: [sampleStore] });
+      const req = new Request('http://localhost/api/admin/licenses?storeId=store_123', { method: 'DELETE' });
+
+      const res = await onRequestDelete({ request: req, env: { DB: db, ADMIN_KEY, PIN_PEPPER } });
+
+      expect(res.status).toBe(401);
+      expect(db.stores).toHaveLength(1);
     });
   });
 });
