@@ -1,6 +1,6 @@
 import React from 'react';
 import { ViewMode } from '../types';
-import { Store as StoreIcon, Search, ShieldCheck, UserRound, Home, Plus } from 'lucide-react';
+import { Search, ShieldCheck, UserRound, Home, Plus } from 'lucide-react';
 import { useLanguage } from '../utils/i18n';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { ThemeToggle } from './ThemeToggle';
@@ -28,9 +28,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClick={() => onNavigate('landing')}
           className="flex items-center gap-2 text-left cursor-pointer group shrink-0"
         >
-          <div className="w-8 h-8 rounded-lg bg-brand-700 text-white flex items-center justify-center font-bold text-sm shadow-xs group-hover:bg-brand-800 transition-colors">
-            <StoreIcon className="w-4 h-4" />
-          </div>
+          <img
+            src="/icon-192.png"
+            alt="VitrineExpress"
+            className="w-8 h-8 rounded-lg object-cover shadow-xs shrink-0"
+          />
           <div className="hidden sm:block">
             <span className="font-display font-bold text-ink-950 dark:text-white text-sm tracking-tight leading-none block">
               VitrineExpress
