@@ -49,8 +49,8 @@ export const onRequestPost = async (context: { request: Request; env: SecurityEn
 
   const txId = `gptx_${crypto.randomUUID().slice(0, 8)}`;
   const origin = new URL(context.request.url).origin;
-  const successUrl = `${origin}/dashboard?payment=success&tx=${encodeURIComponent(txId)}`;
-  const errorUrl = `${origin}/dashboard?payment=error&tx=${encodeURIComponent(txId)}`;
+  const successUrl = `${origin}/merchant?payment=success&tx=${encodeURIComponent(txId)}`;
+  const errorUrl = `${origin}/merchant?payment=error&tx=${encodeURIComponent(txId)}`;
   const nowIso = new Date().toISOString();
 
   try {
