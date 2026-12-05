@@ -14,7 +14,8 @@ import {
   Store as StoreIcon,
 } from 'lucide-react';
 
-const SUPPORT_WHATSAPP = '237681610040';
+const SUPPORT_WHATSAPP = '237681266058';
+const SUPPORT_EMAIL = 'vitrineexpress15@gmail.com';
 
 interface MerchantLoginViewProps {
   onLoginSuccess: (store: Store) => void;
@@ -233,7 +234,13 @@ export const MerchantLoginView: React.FC<MerchantLoginViewProps> = ({
             <p className="text-[11px] text-ink-400 mt-5 leading-relaxed">
               {language === 'fr'
                 ? 'Vos accès sont confidentiels. Si vous les avez perdus, contactez l\'équipe VitrineExpress pour les récupérer.'
-                : 'Your credentials are confidential. If you have lost them, contact the VitrineExpress team to recover them.'}
+                : 'Your credentials are confidential. If you have lost them, contact the VitrineExpress team to recover them.'}{' '}
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="underline underline-offset-2 hover:text-ink-600"
+              >
+                {SUPPORT_EMAIL}
+              </a>
             </p>
           </div>
         </div>

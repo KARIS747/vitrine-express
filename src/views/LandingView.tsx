@@ -9,7 +9,9 @@ import { PLAN_IDS, PLANS, PROMO_CODES } from '../utils/plans';
 import {
   Loader2,
   LockKeyhole,
+  Mail,
   MapPin,
+  MessageCircle,
   QrCode,
   ScanLine,
   Search,
@@ -546,6 +548,24 @@ export const LandingView: React.FC<LandingViewProps> = ({
               {t.landing.merchantSpace}
             </button>
             <LanguageSwitcher variant="footer" />
+            <span className="inline-flex flex-wrap items-center gap-x-5 gap-y-2">
+              <a
+                href="https://wa.me/237681266058"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex items-center gap-1.5 transition-colors hover:text-ledger-green ${FOCUS}`}
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                +237 681 26 60 58
+              </a>
+              <a
+                href="mailto:vitrineexpress15@gmail.com"
+                className={`inline-flex items-center gap-1.5 transition-colors hover:text-ledger-green ${FOCUS}`}
+              >
+                <Mail className="h-3.5 w-3.5" />
+                vitrineexpress15@gmail.com
+              </a>
+            </span>
           </nav>
         </div>
         <div className="border-t border-ledger-line px-4 py-4 text-center text-[10px] text-ledger-muted">

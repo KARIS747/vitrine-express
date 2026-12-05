@@ -17,7 +17,8 @@ interface LegalPage {
   contact: string;
 }
 
-const SUPPORT_URL = 'https://wa.me/237681610040';
+const SUPPORT_URL = 'https://wa.me/237681266058';
+const SUPPORT_EMAIL = 'vitrineexpress15@gmail.com';
 
 export const LegalView: React.FC<{ kind: LegalKind; onGoHome: () => void }> = ({ kind, onGoHome }) => {
   const { language } = useLanguage();
@@ -33,7 +34,7 @@ export const LegalView: React.FC<{ kind: LegalKind; onGoHome: () => void }> = ({
           {
             title: '1. Éditeur du service',
             paragraphs: [
-              'VitrineExpress est un service numérique qui permet aux commerçants de créer une vitrine en ligne, d’y publier un catalogue et de recevoir des commandes directement sur WhatsApp. Pour toute question relative au service, contactez l’équipe VitrineExpress sur le numéro WhatsApp officiel : 237 681 61 00 40.',
+              'VitrineExpress est un service numérique qui permet aux commerçants de créer une vitrine en ligne, d’y publier un catalogue et de recevoir des commandes directement sur WhatsApp. Pour toute question relative au service, contactez l’équipe VitrineExpress au +237 681 26 60 58 (WhatsApp) ou par email à vitrineexpress15@gmail.com.',
             ],
           },
           {
@@ -175,7 +176,7 @@ export const LegalView: React.FC<{ kind: LegalKind; onGoHome: () => void }> = ({
           {
             title: '1. Service provider',
             paragraphs: [
-              'VitrineExpress is a digital service that lets merchants create an online storefront, publish a catalog, and receive orders directly on WhatsApp. For any question about the service, contact the VitrineExpress team on the official WhatsApp number: +237 681 61 00 40.',
+              'VitrineExpress is a digital service that lets merchants create an online storefront, publish a catalog, and receive orders directly on WhatsApp. For any question about the service, contact the VitrineExpress team on WhatsApp at +237 681 26 60 58 or by email at vitrineexpress15@gmail.com.',
             ],
           },
           {
@@ -348,6 +349,12 @@ export const LegalView: React.FC<{ kind: LegalKind; onGoHome: () => void }> = ({
             className="min-h-11 rounded-md bg-ledger-green px-5 py-3 text-sm font-semibold text-ledger-surface transition-colors hover:bg-ledger-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ledger-green"
           >
             {page.contact}
+          </a>
+          <a
+            href={`mailto:${SUPPORT_EMAIL}`}
+            className="min-h-11 rounded-md border border-ledger-line px-5 py-3 text-sm font-semibold text-ledger-ink transition-colors hover:border-ledger-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ledger-green"
+          >
+            {language === 'fr' ? 'Écrire par email' : 'Send an email'}
           </a>
           <button
             type="button"
