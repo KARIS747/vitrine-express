@@ -536,15 +536,19 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
               )}
             </p>
 
-            {isLimitReached && (
-              <div className="mt-3 p-3 rounded-xl bg-amber-50/80 border border-amber-200 flex flex-col gap-2.5">
+            {(isLimitReached || maxProducts < PLANS.premium.maxProducts) && (
+              <div className={`mt-3 p-3 rounded-xl border flex flex-col gap-2.5 ${
+                isLimitReached ? 'bg-amber-50/80 border-amber-200' : 'bg-warm-50 border-ink-200'
+              }`}>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <span className="text-xs font-bold text-amber-950 flex items-center gap-1">
-                      <ArrowUpRight className="w-3.5 h-3.5 text-amber-600" />
+                    <span className={`text-xs font-bold flex items-center gap-1 ${
+                      isLimitReached ? 'text-amber-950' : 'text-ink-900'
+                    }`}>
+                      <ArrowUpRight className={`w-3.5 h-3.5 ${isLimitReached ? 'text-amber-600' : 'text-brand-600'}`} />
                       {maxProducts < PLANS.pro.maxProducts ? 'Passer au Plan Pro ou Premium' : 'Passer au Plan Premium (Illimité)'}
                     </span>
-                    <span className="text-[11px] text-amber-800">
+                    <span className={`text-[11px] ${isLimitReached ? 'text-amber-800' : 'text-ink-500'}`}>
                       Payez en ligne (Orange Money, MTN MoMo) ou via un conseiller :
                     </span>
                   </div>

@@ -105,6 +105,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
   const [isCopied, setIsCopied] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [isPayingOnline, setIsPayingOnline] = useState(false);
+  const [successStep, setSuccessStep] = useState<1 | 2 | 3>(1);
 
   const handlePayPendingPlan = async (plan: 'pro' | 'premium') => {
     setIsPayingOnline(true);
@@ -352,6 +353,9 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
     const fullStoreUrl = `${window.location.origin}/boutique/${encodeURIComponent(createdStore.slug)}`;
     const shareText = `Découvrez ma vitrine en ligne sur VitrineExpress : ${fullStoreUrl}`;
     const waShareUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+    const hasPaidPlanPending = Boolean(pendingPlanInfo && pendingPlanInfo.plan !== 'decouverte');
+    const totalSuccessSteps = hasPaidPlanPending ? 3 : 2;
+    const displayStep = hasPaidPlanPending ? successStep : successStep === 1 ? 1 : 2;
 
     return (
       <div className="min-h-[calc(100vh-3.5rem)] bg-warm-50 dark:bg-ink-950 py-10 px-4 sm:px-6 flex items-center justify-center transition-colors">
@@ -361,99 +365,87 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
           transition={{ duration: 0.3 }}
           className="w-full max-w-lg bg-white dark:bg-ink-900 rounded-2xl border border-ink-150 dark:border-ink-800 shadow-elevated p-6 sm:p-8 text-center relative overflow-hidden"
         >
-          {/* Status Icon */}
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4">
-            <CheckCircle2 className="w-7 h-7" />
+          {/* Stepper indicator */}
+          <div className="flex items-center justify-center gap-2 mb-4">
+            {Array.from({ length: totalSuccessSteps }).map((_, idx) => (
+              <span
+                key={idx}
+                className={`h-1.5 rounded-full transition-all ${
+                  idx + 1 <= displayStep ? 'w-8 bg-emerald-600' : 'w-4 bg-ink-200 dark:bg-ink-700'
+                }`}
+              />
+            ))}
+            <span className="ml-2 text-[11px] font-mono text-ink-400">
+              {displayStep}/{totalSuccessSteps}
+            </span>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold mb-2">
-            Plan Découverte actif · 8 produits
-          </span>
-
-          <h1 className="font-display font-bold text-2xl text-ink-950 dark:text-white mt-1">
-            Vitrine créée avec succès
-          </h1>
-          <p className="text-sm text-ink-600 dark:text-ink-400 mt-2 max-w-md mx-auto">
-            Votre vitrine <strong className="text-ink-900 dark:text-white">{createdStore.name}</strong> est opérationnelle et prête à recevoir vos commandes.
-          </p>
-
-          {/* URL Box */}
-          <div className="mt-6 p-4 rounded-2xl bg-warm-50 dark:bg-ink-950/70 border border-ink-150 dark:border-ink-800 text-left">
-            <label className="text-[10px] font-semibold uppercase tracking-wider text-ink-400 dark:text-ink-500 block mb-1">
-              Votre lien public à partager :
-            </label>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-mono font-semibold text-brand-800 dark:text-brand-300 truncate flex-1 select-all">
-                {fullStoreUrl}
-              </span>
-              <button
-                type="button"
-                onClick={copyStoreUrl}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-ink-900 border border-ink-200 dark:border-ink-700 text-ink-800 dark:text-ink-200 text-xs font-semibold hover:bg-warm-100 dark:hover:bg-ink-800 transition-colors cursor-pointer shrink-0"
-              >
-                {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{isCopied ? 'Copié !' : 'Copier'}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* WhatsApp share test */}
-          <a
-            href={waShareUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-950/60 transition-colors cursor-pointer"
-          >
-            <MessageCircle className="w-4 h-4 text-emerald-600" />
-            <span>Partager directement dans mon statut WhatsApp</span>
-          </a>
-
-          {/* Credentials Reminder */}
-          <div className="mt-4 p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60 text-left flex items-start gap-3 text-xs text-amber-900 dark:text-amber-200">
-            <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <div className="w-full">
-              <p className="font-semibold text-ink-950 dark:text-white">Vos identifiants de connexion :</p>
-              <div className="mt-1 space-y-0.5 text-[11px] text-amber-900 dark:text-amber-300">
-                <p>• Nom de boutique : <strong className="font-semibold text-ink-950 dark:text-white">{createdStore.name}</strong></p>
-                <p>• Numéro WhatsApp : <strong className="font-semibold text-ink-950 dark:text-white">{createdStore.whatsapp_number}</strong></p>
-                <p>• Code PIN secret : <strong className="font-mono text-xs text-ink-950 dark:text-white">{createdPin}</strong></p>
+          {successStep === 1 && (
+            <>
+              <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4">
+                <CheckCircle2 className="w-7 h-7" />
               </div>
-              <button
-                type="button"
-                onClick={() => void handleDownloadAccessSheet()}
-                disabled={isDownloadingPdf}
-                className="mt-3 w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-white dark:bg-ink-900 border border-amber-300/80 dark:border-amber-700/70 text-ink-900 dark:text-white text-xs font-semibold hover:bg-amber-100/70 dark:hover:bg-ink-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
-              >
-                {isDownloadingPdf ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
-                ) : (
-                  <Download className="w-3.5 h-3.5 text-amber-600" />
-                )}
-                <span>{isDownloadingPdf ? 'Génération du PDF...' : 'Télécharger ma fiche d’accès (PDF)'}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Optionnel : Activation de forfait payant via conseiller WhatsApp */}
-          {pendingPlanInfo && pendingPlanInfo.plan !== 'decouverte' && (
-            <div className="mt-4 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-left">
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
-                  {pendingPlanInfo.plan === 'pro' ? 'Activation Plan Pro (30 articles)' : 'Activation Plan Premium (Illimité)'}
-                </span>
-                <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                  {pendingPlanInfo.priceDue.toLocaleString('fr-FR')} FCFA / an
-                </span>
-              </div>
-              <p className="text-[11px] text-ink-600 dark:text-ink-400 leading-relaxed mb-3">
-                Votre vitrine est active en mode découverte. Pour débloquer votre quota de {pendingPlanInfo.plan === 'pro' ? '30 articles' : 'produits illimités'}, finalisez votre souscription par Orange Money ou MTN MoMo auprès d'un conseiller VitrineExpress.
+              <h1 className="font-display font-bold text-2xl text-ink-950 dark:text-white">
+                Vitrine créée avec succès
+              </h1>
+              <p className="text-sm text-ink-600 dark:text-ink-400 mt-2 max-w-md mx-auto">
+                Gardez précieusement vos accès pour gérer <strong className="text-ink-900 dark:text-white">{createdStore.name}</strong>.
               </p>
-              <div className="flex flex-col gap-2">
+
+              <div className="mt-5 p-4 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60 text-left flex items-start gap-3 text-xs text-amber-900 dark:text-amber-200">
+                <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="w-full">
+                  <p className="font-semibold text-ink-950 dark:text-white">Vos identifiants de connexion :</p>
+                  <div className="mt-1 space-y-0.5 text-[11px] text-amber-900 dark:text-amber-300">
+                    <p>• Nom de boutique : <strong className="font-semibold text-ink-950 dark:text-white">{createdStore.name}</strong></p>
+                    <p>• Numéro WhatsApp : <strong className="font-semibold text-ink-950 dark:text-white">{createdStore.whatsapp_number}</strong></p>
+                    <p>• Code PIN secret : <strong className="font-mono text-xs text-ink-950 dark:text-white">{createdPin}</strong></p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadAccessSheet()}
+                    disabled={isDownloadingPdf}
+                    className="mt-3 w-full inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-white dark:bg-ink-900 border border-amber-300/80 dark:border-amber-700/70 text-ink-900 dark:text-white text-xs font-semibold hover:bg-amber-100/70 dark:hover:bg-ink-800 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                  >
+                    {isDownloadingPdf ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5 text-amber-600" />
+                    )}
+                    <span>{isDownloadingPdf ? 'Génération du PDF...' : 'Télécharger ma fiche d’accès (PDF)'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSuccessStep(hasPaidPlanPending ? 2 : 3)}
+                className="mt-6 w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm shadow-xs transition-colors cursor-pointer"
+              >
+                <span>Continuer</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </>
+          )}
+
+          {successStep === 2 && hasPaidPlanPending && pendingPlanInfo && (
+            <>
+              <div className="w-14 h-14 rounded-2xl bg-brand-50 dark:bg-brand-950/50 border border-brand-200 dark:border-brand-800 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto mb-4">
+                <CreditCard className="w-7 h-7" />
+              </div>
+              <h2 className="font-display font-bold text-xl text-ink-950 dark:text-white">
+                {pendingPlanInfo.plan === 'pro' ? 'Activer votre Plan Pro (30 articles)' : 'Activer votre Plan Premium (Illimité)'}
+              </h2>
+              <p className="text-sm text-ink-600 dark:text-ink-400 mt-2">
+                Montant : <strong className="font-mono text-ink-950 dark:text-white">{pendingPlanInfo.priceDue.toLocaleString('fr-FR')} FCFA / an</strong>
+              </p>
+
+              <div className="mt-5 flex flex-col gap-2.5">
                 <button
                   type="button"
                   disabled={isPayingOnline}
                   onClick={() => handlePayPendingPlan(pendingPlanInfo.plan as 'pro' | 'premium')}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-semibold text-sm transition-colors shadow-xs cursor-pointer"
                 >
                   {isPayingOnline ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
                   <span>Payer en ligne maintenant ({pendingPlanInfo.priceDue.toLocaleString('fr-FR')} FCFA)</span>
@@ -468,33 +460,102 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs transition-colors shadow-xs"
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-medium text-xs transition-colors"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>Ou finaliser avec un conseiller sur WhatsApp</span>
                 </a>
               </div>
-            </div>
+
+              <div className="mt-6 flex items-center justify-between gap-3 pt-4 border-t border-ink-100 dark:border-ink-800">
+                <button
+                  type="button"
+                  onClick={() => setSuccessStep(1)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-500 hover:text-ink-800 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Retour</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSuccessStep(3)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-700 dark:text-ink-300 hover:text-emerald-600 cursor-pointer"
+                >
+                  <span>Passer pour l’instant</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </>
           )}
 
-          {/* Actions */}
-          <div className="mt-7 flex flex-col gap-3">
-            <button
-              onClick={() => onSuccess(createdStore)}
-              className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm shadow-xs transition-colors cursor-pointer"
-            >
-              <span>Accéder à mon espace commerçant</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+          {successStep === 3 && (
+            <>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold mb-3">
+                Votre vitrine est en ligne
+              </span>
+              <h2 className="font-display font-bold text-xl text-ink-950 dark:text-white">
+                Partagez votre lien et gérez vos produits
+              </h2>
 
-            <button
-              onClick={() => onOpenStore(createdStore.slug)}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-900 hover:bg-warm-100 dark:hover:bg-ink-800 text-ink-800 dark:text-ink-200 font-medium text-xs shadow-xs transition-colors cursor-pointer"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span>Voir la vitrine publique</span>
-            </button>
-          </div>
+              <div className="mt-5 p-4 rounded-2xl bg-warm-50 dark:bg-ink-950/70 border border-ink-150 dark:border-ink-800 text-left">
+                <label className="text-[10px] font-semibold uppercase tracking-wider text-ink-400 dark:text-ink-500 block mb-1">
+                  Votre lien public à partager :
+                </label>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono font-semibold text-brand-800 dark:text-brand-300 truncate flex-1 select-all">
+                    {fullStoreUrl}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={copyStoreUrl}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-ink-900 border border-ink-200 dark:border-ink-700 text-ink-800 dark:text-ink-200 text-xs font-semibold hover:bg-warm-100 dark:hover:bg-ink-800 transition-colors cursor-pointer shrink-0"
+                  >
+                    {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{isCopied ? 'Copié !' : 'Copier'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <a
+                href={waShareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-950/60 transition-colors cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4 text-emerald-600" />
+                <span>Partager dans mon statut WhatsApp</span>
+              </a>
+
+              <div className="mt-6 flex flex-col gap-3">
+                <button
+                  onClick={() => onSuccess(createdStore)}
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm shadow-xs transition-colors cursor-pointer"
+                >
+                  <span>Accéder à mon espace commerçant</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={() => onOpenStore(createdStore.slug)}
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-900 hover:bg-warm-100 dark:hover:bg-ink-800 text-ink-800 dark:text-ink-200 font-medium text-xs shadow-xs transition-colors cursor-pointer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Voir la vitrine publique</span>
+                </button>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-ink-100 dark:border-ink-800 text-left">
+                <button
+                  type="button"
+                  onClick={() => setSuccessStep(hasPaidPlanPending ? 2 : 1)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-500 hover:text-ink-800 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Retour</span>
+                </button>
+              </div>
+            </>
+          )}
         </motion.div>
       </div>
     );
