@@ -234,6 +234,13 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (currentStep < 5) {
+      if (stepValid) {
+        setCurrentStep(nextStep(currentStep));
+      }
+      return;
+    }
+
     if (!isNameValid) {
       toast.error('Veuillez entrer un nom de boutique valide (au moins 2 lettres).');
       return;
@@ -1013,6 +1020,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
 
               {currentStep < 5 ? (
                 <button
+                  key="wizard-next-button"
                   type="button"
                   disabled={!stepValid}
                   onClick={() => setCurrentStep(nextStep(currentStep))}
@@ -1023,6 +1031,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                 </button>
               ) : (
                 <button
+                  key="wizard-submit-button"
                   type="submit"
                   disabled={isSubmitting || !stepValid}
                   className="inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait"
