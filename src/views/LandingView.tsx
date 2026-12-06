@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { useLanguage } from '../utils/i18n';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { formatFCFA } from '../utils/formatters';
-import { PLAN_IDS, PLANS, PROMO_CODES } from '../utils/plans';
+import { PLAN_IDS, PLANS } from '../utils/plans';
 import {
   Loader2,
   LockKeyhole,
@@ -472,7 +472,6 @@ export const LandingView: React.FC<LandingViewProps> = ({
         </div>
         <p className="mt-4 max-w-3xl text-xs leading-relaxed text-ledger-muted">
           {t.landing.pricingNote
-            .replace('{codes}', PROMO_CODES.join(', '))
             .replace('{pro}', formatFCFA(PLANS.pro.promoPrice, language))
             .replace('{premium}', formatFCFA(PLANS.premium.promoPrice, language))}
         </p>
