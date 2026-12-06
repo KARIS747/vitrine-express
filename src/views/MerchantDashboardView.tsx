@@ -678,10 +678,10 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
                 <button
                   onClick={() => setIsAddModalOpen(true)}
                   disabled={isLimitReached}
-                  className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-ink-950 hover:bg-black text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                  className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  {t.merchant.addProductBtn}
+                  <Plus className="w-4 h-4" />
+                  {language === 'fr' ? 'Ajouter mon premier article' : 'Add my first item'}
                 </button>
               </div>
             )}

@@ -388,6 +388,11 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
               <h1 className="font-display font-bold text-2xl text-ink-950 dark:text-white">
                 Vitrine créée avec succès
               </h1>
+              {hasPaidPlanPending && pendingPlanInfo ? (
+                <p className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-semibold">
+                  Encore une étape : finaliser votre {pendingPlanInfo.plan === 'pro' ? 'Plan Pro (30 articles)' : 'Plan Premium (Illimité)'}
+                </p>
+              ) : null}
               <p className="text-sm text-ink-600 dark:text-ink-400 mt-2 max-w-md mx-auto">
                 Gardez précieusement vos accès pour gérer <strong className="text-ink-900 dark:text-white">{createdStore.name}</strong>.
               </p>
@@ -422,7 +427,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                 onClick={() => setSuccessStep(hasPaidPlanPending ? 2 : 3)}
                 className="mt-6 w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm shadow-xs transition-colors cursor-pointer"
               >
-                <span>Continuer</span>
+                <span>{hasPaidPlanPending ? 'Continuer vers le paiement' : 'Continuer'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </>
@@ -1028,7 +1033,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="promo-code" className="text-xs font-semibold text-ink-700 dark:text-ink-300 uppercase tracking-wider">
-                  Code promo ou parrain (optionnel)
+                  Code promo ou de parrainage (optionnel)
                 </label>
                 {isCheckingPromo && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-400">
@@ -1052,7 +1057,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                 <input
                   id="promo-code"
                   type="text"
-                  placeholder="VIP237 ou code parrain"
+                  placeholder="Ex: CODEPROMO"
                   value={promoCode}
                   onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                   className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 text-xs font-mono uppercase text-ink-900 dark:text-white placeholder:text-ink-400 focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500/10 bg-warm-50/50 dark:bg-ink-950 transition-colors"
