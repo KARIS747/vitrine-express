@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Guide du commerçant — VitrineExpress</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #F4F0E9;
+    --surface: #FFFDF9;
+    --ink: #10201B;
+    --ink-soft: #4F5B51;
+    --line: #E3DACD;
+    --brand: #0B6B4F;
+    --brand-bright: #0E9F6E;
+    --brand-soft: #DCEBE2;
+    --amber: #9A6B1F;
+    --amber-soft: #F2E7D2;
+    --red: #A33A2C;
+    --red-soft: #F4E1DC;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10mm;
+    padding: 10mm 4mm 14mm;
+  }
+
+  .page {
+    position: relative;
+    width: 210mm;
+    height: 210mm;
+    background: var(--surface);
+    color: var(--ink);
+    padding: 16mm 17mm 14mm;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(16, 32, 27, .06), 0 18px 40px -24px rgba(16, 32, 27, .35);
+  }
+
+  .page::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(16, 32, 27, .06) 1px, transparent 1px);
+    background-size: 18px 18px;
+    background-position: -9px -9px;
+    opacity: .5;
+  }
+
+  .page > * { position: relative; }
+
+  /* ---------- cover ---------- */
+  .cover {
+    background: var(--ink);
+    color: #F7F5EF;
+    justify-content: space-between;
+  }
+
+  .cover::before { opacity: .25; }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 3.5mm;
+  }
+
+  .emblem {
+    width: 11mm;
+    height: 11mm;
+    border-radius: 3mm;
+    background: var(--brand-bright);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 18pt;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    flex: none;
+  }
+
+  .brand-name {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 15pt;
+    font-weight: 600;
+    letter-spacing: -.01em;
+  }
+
+  .brand-sub {
+    font-size: 8.5pt;
+    color: rgba(247, 245, 239, .65);
+    margin-top: .6mm;
+  }
+
+  .cover h1 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 500;
+    font-size: 40pt;
+    line-height: 1.02;
+    letter-spacing: -.025em;
+    margin: 0;
+  }
+
+  .cover h1 em {
+    font-style: italic;
+    color: #A7E3C8;
+  }
+
+  .cover-lead {
+    font-size: 12pt;
+    line-height: 1.55;
+    color: rgba(247, 245, 239, .82);
+    max-width: 128mm;
+    margin: 7mm 0 0;
+  }
+
+  .cover-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 6mm;
+    border-top: 1px solid rgba(247, 245, 239, .22);
+    padding-top: 5mm;
+    font-size: 8.5pt;
+    color: rgba(247, 245, 239, .65);
+  }
+
+  .cover-meta strong { color: #F7F5EF; font-weight: 600; }
+
+  /* ---------- inner pages ---------- */
+  .page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4mm;
+    padding-bottom: 3mm;
+    border-bottom: 1px solid var(--line);
+    font-size: 8pt;
+    color: var(--ink-soft);
+  }
+
+  .page-head .mini-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 2.5mm;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .mini-emblem {
+    width: 5.5mm;
+    height: 5.5mm;
+    border-radius: 1.6mm;
+    background: var(--brand);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 9pt;
+  }
+
+  .step-tag {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 8pt;
+    letter-spacing: .08em;
+    color: var(--brand);
+    text-transform: uppercase;
+  }
+
+  .page h2 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 500;
+    font-size: 25pt;
+    line-height: 1.08;
+    letter-spacing: -.02em;
+    margin: 6mm 0 2.5mm;
+  }
+
+  .page h2 em { font-style: italic; color: var(--brand); }
+
+  .intro {
+    font-size: 10.5pt;
+    line-height: 1.6;
+    color: var(--ink-soft);
+    margin: 0 0 6mm;
+    max-width: 158mm;
+  }
+
+  .intro strong { color: var(--ink); font-weight: 600; }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 5mm;
+  }
+
+  .step {
+    display: flex;
+    gap: 4.5mm;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    flex: none;
+    width: 9mm;
+    height: 9mm;
+    border-radius: 999px;
+    border: 1.2px solid var(--brand);
+    color: var(--brand);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 12pt;
+    font-weight: 600;
+  }
+
+  .step-body h3 {
+    margin: 0 0 1.2mm;
+    font-size: 11pt;
+    font-weight: 700;
+    letter-spacing: -.01em;
+  }
+
+  .step-body p {
+    margin: 0;
+    font-size: 9.5pt;
+    line-height: 1.6;
+    color: var(--ink-soft);
+  }
+
+  .step-body p + p { margin-top: 1.5mm; }
+
+  .step-body code,
+  .inline-code {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 8.6pt;
+    background: #F1EDE5;
+    border: 1px solid var(--line);
+    border-radius: 1.4mm;
+    padding: .4mm 1.2mm;
+    white-space: nowrap;
+  }
+
+  .tip {
+    margin-top: auto;
+    display: flex;
+    gap: 3.5mm;
+    align-items: flex-start;
+    background: var(--brand-soft);
+    border-radius: 2.5mm;
+    padding: 4mm 4.5mm;
+    font-size: 9pt;
+    line-height: 1.55;
+    color: #124a37;
+  }
+
+  .tip.warn { background: var(--amber-soft); color: #6b4a12; }
+  .tip.danger { background: var(--red-soft); color: #6e241a; }
+
+  .tip-icon {
+    flex: none;
+    width: 6.5mm;
+    height: 6.5mm;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 10pt;
+    font-weight: 700;
+  }
+
+  .tip strong { font-weight: 700; }
+
+  .phones {
+    display: flex;
+    justify-content: center;
+    gap: 8mm;
+    margin: 1mm 0 4mm;
+  }
+
+  .phone { width: 44mm; }
+
+  .phone-frame {
+    border: 1.6mm solid var(--ink);
+    border-radius: 7mm;
+    overflow: hidden;
+    background: var(--ink);
+    box-shadow: 0 10px 24px -14px rgba(16, 32, 27, .45);
+  }
+
+  .phone-frame img {
+    display: block;
+    width: 100%;
+    height: 88mm;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .phone-caption {
+    margin-top: 2.5mm;
+    text-align: center;
+    font-size: 8.5pt;
+    line-height: 1.4;
+    color: var(--ink-soft);
+  }
+
+  .phone-caption strong { color: var(--ink); }
+
+  .page-foot {
+    position: absolute;
+    left: 17mm;
+    right: 17mm;
+    bottom: 8mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 7.5pt;
+    color: #8b948c;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+
+  .page-foot .contact { color: var(--ink-soft); }
+
+  /* plan cards */
+  .plans {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3.5mm;
+    margin: 2mm 0 5mm;
+  }
+
+  .plan {
+    border: 1px solid var(--line);
+    border-radius: 2.5mm;
+    padding: 4mm;
+    background: #fff;
+  }
+
+  .plan.hot { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+
+  .plan-name {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 12pt;
+    font-weight: 600;
+  }
+
+  .plan-price {
+    margin-top: 1mm;
+    font-size: 9pt;
+    color: var(--ink-soft);
+  }
+
+  .plan-price strong { color: var(--ink); font-size: 10.5pt; }
+
+  .plan-list {
+    margin: 2.5mm 0 0;
+    padding: 0 0 0 4mm;
+    font-size: 8.5pt;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+
+  /* contact card */
+  .contact-card {
+    margin-top: auto;
+    background: var(--ink);
+    color: #F7F5EF;
+    border-radius: 3mm;
+    padding: 6mm;
+  }
+
+  .contact-card h3 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 500;
+    font-size: 15pt;
+    margin: 0 0 2mm;
+    letter-spacing: -.01em;
+  }
+
+  .contact-card p {
+    margin: 0;
+    font-size: 9.5pt;
+    line-height: 1.55;
+    color: rgba(247, 245, 239, .8);
+  }
+
+  .contact-lines {
+    margin-top: 4mm;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3mm 7mm;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 9pt;
+  }
+
+  .contact-lines span { color: #A7E3C8; }
+
+  .print-btn {
+    position: fixed;
+    right: 5mm;
+    bottom: 5mm;
+    z-index: 10;
+    border: none;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #F7F5EF;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    padding: 12px 20px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px -8px rgba(16, 32, 27, .5);
+  }
+
+  .print-btn:hover { background: #1d332b; }
+
+  @media screen and (max-width: 800px) {
+    .sheet { padding: 0; gap: 3mm; }
+    .page {
+      width: 100%;
+      height: auto;
+      min-height: 100vw;
+      padding: 8vw 7vw 10vw;
+      box-shadow: none;
+    }
+    .page-foot { position: static; margin-top: 6mm; }
+    .cover h1 { font-size: 11vw; }
+    .page h2 { font-size: 8vw; }
+    .intro { font-size: 3.4vw; }
+    .step-body p { font-size: 3.2vw; }
+    .steps { gap: 4vw; }
+    .plans { grid-template-columns: 1fr; }
+    .tip { font-size: 3.2vw; }
+    .print-btn { display: none; }
+  }
+
+  @media print {
+    @page { size: 210mm 210mm; margin: 0; }
+    body { background: #fff; }
+    .sheet { padding: 0; gap: 0; }
+    .page {
+      width: 210mm;
+      height: 210mm;
+      box-shadow: none;
+      page-break-after: always;
+      break-after: page;
+    }
+    .page:last-child { page-break-after: auto; break-after: auto; }
+    .print-btn { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<button class="print-btn" type="button" onclick="window.print()">Télécharger en PDF</button>
+
+<main class="sheet">
+
+  <!-- ============ COUVERTURE ============ -->
+  <section class="page cover">
+    <div class="brand-row">
+      <div class="emblem">V</div>
+      <div>
+        <div class="brand-name">VitrineExpress</div>
+        <div class="brand-sub">La vitrine WhatsApp des commerçants</div>
+      </div>
+    </div>
+
+    <div>
+      <h1>Bienvenue<br />chez vous,<br /><em>votre vitrine<br />est prête.</em></h1>
+      <p class="cover-lead">
+        Ce petit guide vous accompagne pas à pas : de votre première connexion
+        jusqu'à votre première commande WhatsApp. Prenez-le comme un ami qui
+        s'assoit à côté de vous et vous montre comment faire.
+      </p>
+    </div>
+
+    <div class="cover-meta">
+      <span>Guide du commerçant · <strong>Édition décembre 2026</strong></span>
+      <span>vitrine-express.pages.dev</span>
+    </div>
+  </section>
+
+  <!-- ============ PAGE 1 : ACCÈS ============ -->
+  <section class="page">
+    <header class="page-head">
+      <span class="mini-brand"><span class="mini-emblem">V</span> VitrineExpress</span>
+      <span class="step-tag">Étape 1 · Vos accès</span>
+    </header>
+
+    <h2>On ouvre la porte <em>ensemble.</em></h2>
+    <p class="intro">
+      Votre boutique existe déjà en ligne et vos accès vous ont été transmis sur WhatsApp.
+      Pas d'application à installer, pas de mots de passe compliqués : un identifiant
+      et un code PIN, et c'est parti.
+    </p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h3>Rendez-vous sur l'espace gérant</h3>
+          <p>Ouvrez <code>vitrine-express.pages.dev/merchant</code> depuis votre téléphone. C'est votre bureau de gestion, votre « arrière-boutique ».</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h3>Entrez votre identifiant</h3>
+          <p>C'est le <strong>nom de votre boutique</strong> ou votre <strong>numéro WhatsApp</strong>. Les deux fonctionnent, choisissez celui que vous retenez le mieux.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h3>Tapez votre code PIN</h3>
+          <p>Il vous a été donné avec vos accès. C'est votre clé personnelle : gardez-le pour vous et ne le partagez avec personne.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <h3>Cochez « Rester connecté »</h3>
+          <p>Sur votre propre téléphone, c'est plus confortable : vous n'aurez pas à retaper le PIN chaque fois.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip">
+      <span class="tip-icon">!</span>
+      <span><strong>PIN oublié ?</strong> Pas de panique, on s'en occupe : écrivez-nous sur WhatsApp au +237 681 26 60 58 et on vous en génère un nouveau. Si vous tapez plusieurs fois un mauvais PIN, l'accès se bloque quelques minutes : c'est une protection.</span>
+    </div>
+
+    <footer class="page-foot">
+      <span>Guide du commerçant</span>
+      <span class="contact">Support : +237 681 26 60 58</span>
+      <span>01 / 06</span>
+    </footer>
+  </section>
+
+  <!-- ============ PAGE 2 : PRODUITS ============ -->
+  <section class="page">
+    <header class="page-head">
+      <span class="mini-brand"><span class="mini-emblem">V</span> VitrineExpress</span>
+      <span class="step-tag">Étape 2 · Vos produits</span>
+    </header>
+
+    <h2>On remplit les rayons, <em>un article à la fois.</em></h2>
+    <p class="intro">
+      Une vitrine vide, c'est une boutique fermée. On commence simplement :
+      <strong>un produit, une photo, un prix</strong>. Vous pourrez toujours en ajouter d'autres après.
+    </p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h3>Cliquez sur « Ajouter un produit »</h3>
+          <p>Vous le trouverez en haut de votre tableau de bord. Un formulaire s'ouvre, on le remplit ensemble.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h3>Prenez une bonne photo</h3>
+          <p>À la lumière du jour, sur un fond propre, produit bien visible. C'est la photo qui donne envie de commander. Pas besoin d'un appareil pro : votre téléphone suffit, et l'image est optimisée automatiquement.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h3>Donnez un nom clair et un prix juste</h3>
+          <p>« Sac à main cuir marron » vaut mieux que « SAC 2 ». Indiquez votre prix en FCFA : vos clients savent tout de suite à quoi s'en tenir.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <h3>Dites si c'est disponible</h3>
+          <p>En stock ? Parfait. Bientôt disponible ? Indiquez une date de réapprovisionnement : vos clients verront « bientôt de retour » et reviendront au bon moment.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <h3>Enregistrez, c'est en ligne</h3>
+          <p>Votre produit apparaît immédiatement sur votre vitrine publique. Vous pouvez le modifier ou le retirer à tout moment.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip">
+      <span class="tip-icon">!</span>
+      <span><strong>La formule Découverte vous permet 8 produits.</strong> Quand vous voulez en publier plus, on passe à la formule Pro : voyez la dernière page.</span>
+    </div>
+
+    <footer class="page-foot">
+      <span>Guide du commerçant</span>
+      <span class="contact">Support : +237 681 26 60 58</span>
+      <span>02 / 06</span>
+    </footer>
+  </section>
+
+  <!-- ============ PAGE 3 : EN IMAGES ============ -->
+  <section class="page">
+    <header class="page-head">
+      <span class="mini-brand"><span class="mini-emblem">V</span> VitrineExpress</span>
+      <span class="step-tag">En images · Ajouter un produit</span>
+    </header>
+
+    <h2>À quoi ça ressemble, <em>concrètement.</em></h2>
+    <p class="intro">
+      Votre espace est pensé pour être simple : un formulaire clair, une photo, un prix, et
+      c'est publié. Voici l'écran d'ajout d'un produit, avant puis pendant la saisie.
+    </p>
+
+    <div class="phones">
+      <figure class="phone">
+        <div class="phone-frame">
+          <img src="guide-assets/03-add-product.png" alt="Formulaire d'ajout d'un produit, vide" />
+        </div>
+        <figcaption class="phone-caption">
+          <strong>1.</strong> Vous ouvrez le formulaire depuis votre tableau de bord.
+        </figcaption>
+      </figure>
+      <figure class="phone">
+        <div class="phone-frame">
+          <img src="guide-assets/04-add-product-filled.png" alt="Formulaire d'ajout d'un produit, rempli" />
+        </div>
+        <figcaption class="phone-caption">
+          <strong>2.</strong> Photo, nom, prix, description : vous remplissez, puis vous publiez.
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="tip">
+      <span class="tip-icon">!</span>
+      <span>Rien ne se perd : vous pouvez modifier ou retirer un produit à tout moment depuis votre tableau de bord.</span>
+    </div>
+
+    <footer class="page-foot">
+      <span>Guide du commerçant</span>
+      <span class="contact">Support : +237 681 26 60 58</span>
+      <span>03 / 06</span>
+    </footer>
+  </section>
+
+  <!-- ============ PAGE 3 : RANGER & PARTAGER ============ -->
+  <section class="page">
+    <header class="page-head">
+      <span class="mini-brand"><span class="mini-emblem">V</span> VitrineExpress</span>
+      <span class="step-tag">Étape 3 · Ranger et partager</span>
+    </header>
+
+    <h2>Une boutique bien rangée <em>donne envie d'entrer.</em></h2>
+    <p class="intro">
+      Vos produits sont prêts. Maintenant on les range par catégories, et surtout
+      on fait connaître l'adresse de votre vitrine.
+    </p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h3>Organisez vos catégories</h3>
+          <p>Chaussures, T-shirts, Accessoires… Une catégorie par famille de produits. C'est plus simple pour vos clients de s'y retrouver, surtout quand votre catalogue grandit.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h3>Récupérez votre lien</h3>
+          <p>Votre vitrine a une adresse à vous : <code>vitrine-express.pages.dev/boutique/votre-nom</code>. Copiez-la depuis votre tableau de bord.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h3>Générez votre QR code</h3>
+          <p>Téléchargez votre affiche QR et collez-la sur votre comptoir, votre vitrine physique ou vos flyers. Un client scanne, il voit votre catalogue.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <h3>Publiez-le partout</h3>
+          <p>En statut WhatsApp, dans votre bio TikTok, sur vos posts Facebook, en réponse à ceux qui demandent vos prix. Le même lien partout, c'est votre adresse officielle.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip">
+      <span class="tip-icon">!</span>
+      <span><strong>Astuce :</strong> mettez votre lien en statut WhatsApp une fois par jour. C'est le canal le plus vu par vos clients, et ça ne coûte rien.</span>
+    </div>
+
+    <footer class="page-foot">
+      <span>Guide du commerçant</span>
+      <span class="contact">Support : +237 681 26 60 58</span>
+      <span>04 / 06</span>
+    </footer>
+  </section>
+
+  <!-- ============ PAGE 4 : COMMANDES ============ -->
+  <section class="page">
+    <header class="page-head">
+      <span class="mini-brand"><span class="mini-emblem">V</span> VitrineExpress</span>
+      <span class="step-tag">Étape 4 · Les commandes</span>
+    </header>
+
+    <h2>La sonnerie, c'est <em>votre première commande.</em></h2>
+    <p class="intro">
+      Votre client choisit ses articles sur la vitrine, remplit son panier, et vous
+      envoie sa commande sur WhatsApp, déjà rédigée. Vous n'avez plus qu'à répondre.
+    </p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h3>Le client clique sur « Commander sur WhatsApp »</h3>
+          <p>Le message arrive chez vous avec le détail du panier : produits, quantités, total. Fini les allers-retours pour comprendre ce qu'il veut.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h3>Répondez vite et proposez une solution</h3>
+          <p>Confirmez la disponibilité, proposez la livraison ou le retrait, donnez le prix final. Un client qui a une réponse rapide commande plus souvent.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h3>Encaissez comme d'habitude</h3>
+          <p>Orange Money, MTN MoMo, espèces à la livraison : c'est vous qui choisissez. La commande reste sur WhatsApp, comme votre commerce habituel.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <h3>Mettez à jour votre stock</h3>
+          <p>Un article vendu ? Passez-le en « bientôt disponible » ou retirez-le. Vos clients voient toujours ce qui est vraiment disponible : c'est votre réputation.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip">
+      <span class="tip-icon">!</span>
+      <span><strong>Conseil :</strong> gardez vos photos et vos prix à jour. Une vitrine fraîche, c'est un client qui revient ; une vitrine périmée, c'est un client qui doute.</span>
+    </div>
+
+    <footer class="page-foot">
+      <span>Guide du commerçant</span>
+      <span class="contact">Support : +237 681 26 60 58</span>
+      <span>05 / 06</span>
+    </footer>
+  </section>
+
+  <!-- ============ PAGE 5 : FORMULES + SUPPORT ============ -->
+  <section class="page">
+    <header class="page-head">
+      <span class="mini-brand"><span class="mini-emblem">V</span> VitrineExpress</span>
+      <span class="step-tag">Étape 5 · Grandir</span>
+    </header>
+
+    <h2>Quand la boutique grandit, <em>on grandit avec elle.</em></h2>
+    <p class="intro">
+      Votre formule Découverte est gratuite et suffit pour démarrer. Le jour où
+      votre catalogue déborde, vous passez à la vitesse supérieure sans rien perdre.
+    </p>
+
+    <div class="plans">
+      <div class="plan">
+        <div class="plan-name">Découverte</div>
+        <div class="plan-price"><strong>Gratuit</strong></div>
+        <ul class="plan-list">
+          <li>8 produits</li>
+          <li>Vitrine WhatsApp complète</li>
+          <li>QR code et lien partageable</li>
+        </ul>
+      </div>
+      <div class="plan hot">
+        <div class="plan-name">Pro</div>
+        <div class="plan-price"><strong>8 000 FCFA</strong> / an</div>
+        <ul class="plan-list">
+          <li>30 produits</li>
+          <li>Pour une boutique qui grandit</li>
+          <li>Tout le reste inclus</li>
+        </ul>
+      </div>
+      <div class="plan">
+        <div class="plan-name">Premium</div>
+        <div class="plan-price"><strong>20 000 FCFA</strong> / an</div>
+        <ul class="plan-list">
+          <li>Jusqu'à 999 produits</li>
+          <li>Pour les grands catalogues</li>
+          <li>Tout le reste inclus</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h3>Depuis votre tableau de bord</h3>
+          <p>Le bloc « Passer au Plan Pro ou Premium » vous attend. Vous choisissez la formule, vous payez en ligne (Orange Money / MTN MoMo via GeniusPay) et votre quota se débloque automatiquement.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h3>Ou on le fait ensemble</h3>
+          <p>Si vous préférez payer autrement, écrivez-nous : on active votre formule depuis l'administration et on vous envoie la confirmation.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="contact-card">
+      <h3>On reste à côté de vous.</h3>
+      <p>Une question, un blocage, une envie de grandir ? Un vrai humain vous répond.</p>
+      <div class="contact-lines">
+        <span>WhatsApp +237 681 26 60 58</span>
+        <span>vitrineexpress15@gmail.com</span>
+      </div>
+    </div>
+
+    <footer class="page-foot">
+      <span>Guide du commerçant</span>
+      <span class="contact">Merci d'avoir choisi VitrineExpress</span>
+      <span>06 / 06</span>
+    </footer>
+  </section>
+
+</main>
+
+</body>
+</html>
