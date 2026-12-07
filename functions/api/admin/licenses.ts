@@ -75,11 +75,7 @@ const STORE_SELECT = `
     ) AS amount_due,
     COALESCE(
       (SELECT lp.plan FROM license_payments lp WHERE lp.store_id = s.id ORDER BY lp.created_at DESC LIMIT 1),
-      CASE
-        WHEN s.max_products >= 999 THEN 'premium'
-        WHEN s.max_products >= 30 THEN 'pro'
-        ELSE 'decouverte'
-      END
+      'decouverte'
     ) AS plan,
     (SELECT l.status FROM licenses l WHERE l.store_id = s.id ORDER BY l.created_at DESC LIMIT 1) AS license_status,
     s.referral_discount_partner_name_snapshot AS referred_by_name,

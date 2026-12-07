@@ -48,7 +48,7 @@ export function createMockD1(initial: MockD1Options = {}) {
       current_products_count: productsCount,
       price_paid: pricePaid,
       amount_due: amountDue,
-      plan: latestPayment?.plan ?? (Number(st.max_products) >= 999 ? 'premium' : Number(st.max_products) > 8 ? 'pro' : 'decouverte'),
+      plan: latestPayment?.plan ?? 'decouverte',
       license_status: latestLicense?.status ?? null,
       referred_by_name: st.referral_discount_partner_name_snapshot ?? null,
       referral_discount_available: Number(st.referral_discount_eligible) === 1 && Number(st.referral_discount_used) === 0 ? 1 : 0,

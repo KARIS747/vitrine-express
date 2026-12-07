@@ -57,19 +57,25 @@ export const onRequestGet = async (context: { request: Request; env: SecurityEnv
     }
     const storesRow = await db.prepare('SELECT COUNT(*) AS total FROM stores').first();
     const activeStoresRow = await db.prepare('SELECT COUNT(DISTINCT store_id) AS total FROM products').first();
-    const planRows = await db
+    const storeRows = await db
       .prepare(`
         SELECT
-          COALESCE(SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END), 0) AS active,
-          COALESCE(SUM(CASE WHEN expires_at <= ? THEN 1 ELSE 0 END), 0) AS expired,
-          COALESCE(SUM(CASE WHEN max_products <= 8 THEN 1 ELSE 0 END), 0) AS free,
-          COALESCE(SUM(CASE WHEN max_products > 8 AND max_products < 999 THEN 1 ELSE 0 END), 0) AS pro,
-          COALESCE(SUM(CASE WHEN max_products >= 999 THEN 1 ELSE 0 END), 0) AS premium,
-          COALESCE(SUM(CASE WHEN referred_by_code_id IS NOT NULL THEN 1 ELSE 0 END), 0) AS referred
-        FROM stores
+          s.max_products, s.is_active, s.expires_at, s.referred_by_code_id,
+          (SELECT lp.plan FROM license_payments lp WHERE lp.store_id = s.id ORDER BY lp.created_at DESC LIMIT 1) AS last_plan
+        FROM stores s
       `)
-      .bind(now)
-      .first();
+      .all();
+    const planTotals = { active: 0, expired: 0, free: 0, pro: 0, premium: 0, referred: 0 };
+    for (const row of storeRows.results ?? []) {
+      const record = row as any;
+      if (Number(record.is_active) === 1 || record.is_active === true) planTotals.active += 1;
+      if (record.expires_at && String(record.expires_at) <= now) planTotals.expired += 1;
+      if (record.referred_by_code_id) planTotals.referred += 1;
+      const plan = String(record.last_plan ?? record.plan ?? '').trim().toLowerCase() || 'decouverte';
+      if (plan === 'premium') planTotals.premium += 1;
+      else if (plan === 'pro') planTotals.pro += 1;
+      else planTotals.free += 1;
+    }
     const creditsRow = await db
       .prepare(`
         SELECT
@@ -103,12 +109,12 @@ export const onRequestGet = async (context: { request: Request; env: SecurityEnv
         whatsappClicks: byEvent.whatsapp_order_click ?? 0,
         stores: Number(storesRow?.total) || 0,
         storesWithProducts: Number(activeStoresRow?.total) || 0,
-        storesActive: Number(planRows?.active) || 0,
-        storesExpired: Number(planRows?.expired) || 0,
-        storesFree: Number(planRows?.free) || 0,
-        storesPro: Number(planRows?.pro) || 0,
-        storesPremium: Number(planRows?.premium) || 0,
-        referredStores: Number(planRows?.referred) || 0,
+        storesActive: planTotals.active,
+        storesExpired: planTotals.expired,
+        storesFree: planTotals.free,
+        storesPro: planTotals.pro,
+        storesPremium: planTotals.premium,
+        referredStores: planTotals.referred,
         referralDue: Number(creditsRow?.due) || 0,
         referralPaid: Number(creditsRow?.paid) || 0,
       },
