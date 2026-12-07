@@ -6,7 +6,6 @@ import { planFromQuota, planLabel } from './plans';
 
 interface StoreAccessSheetInput {
   store: Store;
-  licenseKey?: string;
   pinCode?: string | null;
   expiresAt?: string | null;
   storeUrl?: string;
@@ -70,7 +69,7 @@ const safeSlug = (slug: string) =>
   slug.replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '') || 'boutique';
 
 export async function downloadStoreAccessPdf(input: StoreAccessSheetInput): Promise<void> {
-  const { store, licenseKey, pinCode, expiresAt } = input;
+  const { store, pinCode, expiresAt } = input;
   const origin = typeof window !== 'undefined'
     ? window.location.origin
     : 'https://vitrine-express.pages.dev';

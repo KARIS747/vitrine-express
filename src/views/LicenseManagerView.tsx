@@ -131,8 +131,6 @@ function getStoreStatus(store: Store): StoreStatus {
 }
 
 function shortSerial(store: Store): string {
-  const key = (store.license_key ?? '').replace(/[^a-z0-9]/gi, '');
-  if (key.length >= 4) return key.slice(-4).toUpperCase();
   const id = store.id.replace(/[^a-z0-9]/gi, '');
   return id.slice(-4).toUpperCase() || '0000';
 }
@@ -165,7 +163,7 @@ async function copyText(text: string, successMessage: string) {
   }
 }
 
-function buildOnboardingMessage(store: Store, _licenseKey?: string, pinCode?: string) {
+function buildOnboardingMessage(store: Store, pinCode?: string) {
   const plan = store.plan ?? planFromQuota(store.max_products);
   const lines = [
     `Bonjour, votre vitrine ${store.name} est activée sur VitrineExpress.`,
@@ -457,7 +455,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
           ? ` · commission parrain ${formatFCFA(result.referralCommission)}`
           : '';
         toast.success(
-          `Licence de ${target.name} prolongée de ${months} mois · ${formatFCFA(result.amountPaid ?? expected)} encaissés${commissionNote}`,
+          `Abonnement de ${target.name} prolongé de ${months} mois · ${formatFCFA(result.amountPaid ?? expected)} encaissés${commissionNote}`,
         );
       } else {
         toast.error(result.error ?? 'Erreur de renouvellement');
@@ -509,18 +507,12 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
   const handleDownloadAccessPdf = async (
     store: Store,
-    licenseKey: string,
     pinCode?: string | null,
     expiresAt?: string | null,
   ) => {
-    if (!licenseKey) {
-      toast.error('Clé de licence indisponible pour cette boutique');
-      return;
-    }
-
     setIsGeneratingPdf(true);
     try {
-      await downloadStoreAccessPdf({ store, licenseKey, pinCode, expiresAt });
+      await downloadStoreAccessPdf({ store, pinCode, expiresAt });
       toast.success('Fiche PDF téléchargée');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Impossible de générer la fiche PDF';
@@ -534,7 +526,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
     if (!pdfTarget) return;
     const target = pdfTarget;
     setPdfTarget(null);
-    await handleDownloadAccessPdf(target, target.license_key ?? '', null);
+    await handleDownloadAccessPdf(target, null);
   };
 
   const handlePdfWithNewPin = async () => {
@@ -553,14 +545,9 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
       )));
       setPdfTarget(null);
 
-      const licenseKey = result.store.license_key ?? target.license_key ?? '';
-      if (!licenseKey) {
-        throw new Error('Clé de licence indisponible pour cette boutique');
-      }
-
       const access: CreatedStoreAccess = {
         store: result.store,
-        licenseKey,
+        licenseKey: result.store.license_key ?? '',
         pinCode: result.pinCode,
         expiresAt: result.store.expires_at,
       };
@@ -568,7 +555,6 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
       await downloadStoreAccessPdf({
         store: result.store,
-        licenseKey,
         pinCode: result.pinCode,
         expiresAt: result.store.expires_at,
       });
@@ -707,7 +693,6 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
           store.city.toLowerCase().includes(query) ||
           store.slug.toLowerCase().includes(query) ||
           (store.whatsapp_number ?? '').includes(query) ||
-          (store.license_key ?? '').toLowerCase().includes(query) ||
           (store.referral_code ?? '').toLowerCase().includes(query) ||
           (store.referral_partner_name ?? '').toLowerCase().includes(query)
         );
@@ -816,7 +801,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                 <span className="text-sm font-medium">Administration</span>
               </div>
               <h1 className="font-registry font-semibold text-3xl tracking-tight mt-3">
-                Registre des licences
+                Registre des boutiques
               </h1>
               <p className="text-sm text-ledger-muted mt-1.5 leading-relaxed">
                 Espace d'administration VitrineExpress. Saisissez la clé configurée sur le serveur
@@ -923,7 +908,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="font-registry font-semibold text-3xl sm:text-4xl tracking-tight">
-                Registre des licences
+                Registre des boutiques
               </h1>
               <p className="text-sm text-ledger-muted mt-1.5 max-w-md leading-relaxed">
                 Créez les vitrines, transmettez les accès et suivez les échéances.
@@ -1258,14 +1243,6 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                           <span className="truncate">{store.city}{store.quarter ? `, ${store.quarter}` : ''}</span>
                         </div>
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                          <button
-                            onClick={() => void copyText(store.license_key ?? '', 'Clé de licence copiée')}
-                            className={`inline-flex items-center gap-1 font-ledger-mono text-ledger-muted hover:text-ledger-ink transition-colors cursor-pointer ${FOCUS}`}
-                            title="Copier la clé de licence"
-                          >
-                            <Copy className="w-3 h-3" />
-                            {store.license_key ?? 'Sans clé'}
-                          </button>
                           {(store.referral_code || store.referral_partner_name) && (
                             <span className="inline-flex flex-wrap items-center gap-1.5 text-ledger-muted">
                               <Gift className="w-3.5 h-3.5 shrink-0 text-ledger-brass" />
@@ -1291,7 +1268,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                           value={Math.max(0, Math.min(days, 365))}
                           max={365}
                           tone={expiryTone}
-                          label={days > 0 ? `${days} jours restants` : 'Licence échue'}
+                          label={days > 0 ? `${days} jours restants` : 'Abonnement échu'}
                           center={days > 0 ? `${days}j` : '0'}
                         />
                         <span className="text-xs text-ledger-muted">échéance</span>
@@ -1451,7 +1428,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               <div>
                 <h2 className="font-registry font-semibold text-xl text-ledger-ink">Créer une boutique</h2>
                 <p className="text-xs text-ledger-muted mt-1">
-                  Une licence annuelle et une catégorie par défaut sont générées.
+                  Un abonnement annuel et une catégorie par défaut sont générés.
                 </p>
               </div>
               <button
@@ -1673,12 +1650,6 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-3 py-2.5">
-                  <dt className="text-sm text-ledger-muted shrink-0">Clé de licence</dt>
-                  <dd className="text-xs font-ledger-mono text-ledger-ink break-all text-right">
-                    {createdAccess.licenseKey}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-3 py-2.5">
                   <dt className="text-sm text-ledger-muted shrink-0">Code PIN</dt>
                   <dd className="text-sm font-ledger-mono text-ledger-ink">{createdAccess.pinCode}</dd>
                 </div>
@@ -1710,7 +1681,6 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               <button
                 onClick={() => void handleDownloadAccessPdf(
                   createdAccess.store,
-                  createdAccess.licenseKey,
                   createdAccess.pinCode,
                   createdAccess.expiresAt,
                 )}
@@ -1726,7 +1696,6 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                   href={`https://wa.me/${createdAccess.store.whatsapp_number.replace(/\D/g, '')}?text=${encodeURIComponent(
                     buildOnboardingMessage(
                       createdAccess.store,
-                      createdAccess.licenseKey,
                       createdAccess.pinCode,
                     )
                   )}`}
@@ -1741,7 +1710,6 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                   onClick={() => void copyText(
                     buildOnboardingMessage(
                       createdAccess.store,
-                      createdAccess.licenseKey,
                       createdAccess.pinCode,
                     ),
                     'Message d’accueil copié',
@@ -1795,8 +1763,8 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
             <div className="px-5 py-5 space-y-4">
               <p className="text-sm text-ledger-muted leading-relaxed">
-                Cette fiche contient le lien de la vitrine, la clé de licence, les instructions
-                de gestion et la mention de confidentialité.
+                Cette fiche contient le lien de la vitrine, les instructions de gestion et la
+                mention de confidentialité.
               </p>
 
               <dl className="border-y border-dashed border-ledger-line divide-y divide-dashed divide-ledger-line">
@@ -1804,12 +1772,6 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                   <dt className="text-sm text-ledger-muted">Lien public</dt>
                   <dd className="text-xs font-ledger-mono text-ledger-ink break-all mt-1">
                     {window.location.origin}/boutique/{pdfTarget.slug}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-3 py-2.5">
-                  <dt className="text-sm text-ledger-muted shrink-0">Clé de licence</dt>
-                  <dd className="text-xs font-ledger-mono text-ledger-ink break-all text-right">
-                    {pdfTarget.license_key ?? 'Non disponible'}
                   </dd>
                 </div>
               </dl>
@@ -1822,7 +1784,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               <div className="space-y-2 pt-1">
                 <button
                   onClick={() => void handlePdfWithNewPin()}
-                  disabled={isGeneratingPdf || !pdfTarget.license_key}
+                  disabled={isGeneratingPdf}
                   className={`w-full inline-flex items-center justify-center gap-2 min-h-11 rounded-md bg-ledger-brass text-ledger-ink text-sm font-semibold transition-colors hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${FOCUS}`}
                 >
                   {isGeneratingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
@@ -1831,7 +1793,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
                 <button
                   onClick={() => void handlePdfWithoutPin()}
-                  disabled={isGeneratingPdf || !pdfTarget.license_key}
+                  disabled={isGeneratingPdf}
                   className={`w-full inline-flex items-center justify-center gap-2 min-h-11 rounded-md border border-ledger-line text-sm font-medium text-ledger-ink hover:bg-ledger-paper transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${FOCUS}`}
                 >
                   <FileDown className="w-4 h-4" />
@@ -1912,7 +1874,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
             </h2>
             <p className="text-sm text-ledger-muted mt-2 leading-relaxed">
               Action irréversible : la vitrine, ses {deleteTarget.current_products_count ?? 0} articles,
-              catégories, licence, paiements, notifications, sessions et transactions en ligne
+              catégories, abonnement, paiements, notifications, sessions et transactions en ligne
               seront définitivement effacés.
             </p>
             {(Number(deleteTarget.referral_credit_due) > 0 || Number(deleteTarget.referral_credit_paid) > 0) && (
@@ -2009,7 +1971,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
             onSubmit={submitRenew}
             className="relative w-full max-w-sm rounded-2xl bg-ledger-surface p-6 shadow-lift space-y-4"
           >
-            <h2 className="font-registry font-semibold text-xl text-ledger-ink">Renouveler la licence</h2>
+            <h2 className="font-registry font-semibold text-xl text-ledger-ink">Renouveler l'abonnement</h2>
             <p className="text-sm text-ledger-muted leading-relaxed">
               {renewTarget.name} sera prolongée. Ce renouvellement ne réactive pas une boutique suspendue.
             </p>
