@@ -24,7 +24,7 @@ const QRScannerModal = lazy(() =>
 );
 
 const ScannerFallback: React.FC = () => (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-ledger-ink/80 p-4">
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-ledger-ink/80 dark:bg-black/80 p-4">
     <div className="flex items-center gap-2 rounded-md border border-ledger-line bg-ledger-ink px-4 py-3 text-xs font-medium text-ledger-surface">
       <Loader2 className="h-4 w-4 animate-spin text-ledger-brass" />
       Ouverture du scanner...
@@ -75,12 +75,12 @@ const StoreCard: React.FC<{
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-ledger-ink/55 to-transparent" />
-        <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-sm border border-ledger-surface/30 bg-ledger-ink/80 px-2 py-1 font-ledger-mono text-[10px] text-ledger-surface">
+        <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-sm border border-ledger-surface/30 bg-ledger-ink/80 dark:bg-black/80 px-2 py-1 font-ledger-mono text-[10px] text-ledger-surface">
           <span className="h-1.5 w-1.5 bg-ledger-green" />
           {onlineLabel}
         </span>
         {productCount > 0 && (
-          <span className="absolute right-3 top-3 rounded-sm border border-ledger-surface/30 bg-ledger-ink/80 px-2 py-1 font-ledger-mono text-[10px] text-ledger-surface">
+          <span className="absolute right-3 top-3 rounded-sm border border-ledger-surface/30 bg-ledger-ink/80 dark:bg-black/80 px-2 py-1 font-ledger-mono text-[10px] text-ledger-surface">
             {productCount} article{productCount > 1 ? 's' : ''}
           </span>
         )}

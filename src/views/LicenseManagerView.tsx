@@ -71,7 +71,7 @@ const FOCUS =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ledger-green/50 focus-visible:ring-offset-2 focus-visible:ring-offset-ledger-paper';
 
 const FIELD =
-  'w-full min-h-11 rounded-lg border border-ledger-line bg-white px-3 text-sm text-ledger-ink outline-none transition-colors focus:border-ledger-green focus:ring-2 focus:ring-ledger-green/15';
+  'w-full min-h-11 rounded-lg border border-ledger-line bg-ledger-surface px-3 text-sm text-ledger-ink outline-none transition-colors focus:border-ledger-green focus:ring-2 focus:ring-ledger-green/15';
 
 const LABEL = 'block text-sm font-medium text-ledger-ink mb-1.5';
 
@@ -859,7 +859,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               <button
                 type="submit"
                 disabled={isLoggingIn || !adminKeyInput.trim()}
-                className={`w-full inline-flex items-center justify-center gap-2 min-h-11 rounded-md bg-ledger-green text-white text-sm font-semibold transition-colors hover:bg-ledger-green/90 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${FOCUS}`}
+                className={`w-full inline-flex items-center justify-center gap-2 min-h-11 rounded-md bg-ledger-green text-ledger-surface text-sm font-semibold transition-colors hover:bg-ledger-green/90 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${FOCUS}`}
               >
                 {isLoggingIn ? (
                   <>
@@ -924,7 +924,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               </button>
               <button
                 onClick={() => setIsCreateOpen(true)}
-                className={`inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-lg bg-ledger-green text-white text-sm font-semibold transition-colors hover:bg-ledger-green/90 cursor-pointer ${FOCUS}`}
+                className={`inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-lg bg-ledger-green text-ledger-surface text-sm font-semibold transition-colors hover:bg-ledger-green/90 cursor-pointer ${FOCUS}`}
               >
                 <Plus className="w-4 h-4" />
                 Créer une boutique
@@ -939,11 +939,11 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               <p className="text-xs text-ledger-surface/60">30 derniers jours</p>
               <h2 className="font-registry text-2xl leading-tight">Le registre en un regard</h2>
             </div>
-            <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-ledger-surface/80">
+            <span className="rounded-full bg-ledger-surface/10 px-3 py-1 text-xs text-ledger-surface/80">
               {analytics.totals.stores} boutique{analytics.totals.stores > 1 ? 's' : ''} au total
             </span>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-px bg-white/10 sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-px bg-ledger-surface/10 sm:grid-cols-4">
             {kpis.map((kpi) => (
               <div key={kpi.label} className="bg-ledger-ink px-5 py-4">
                 <p className="text-xs text-ledger-surface/60">{kpi.label}</p>
@@ -1422,7 +1422,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
       {isCreateOpen && (
         <div className="fixed inset-0 z-50 flex sm:justify-end">
-          <div className="absolute inset-0 bg-ledger-ink/40 backdrop-blur-[1px]" onClick={() => setIsCreateOpen(false)} />
+          <div className="absolute inset-0 bg-ledger-ink/40 dark:bg-black/50 backdrop-blur-[1px]" onClick={() => setIsCreateOpen(false)} />
           <div className="relative flex h-full w-full flex-col border-l border-ledger-line bg-ledger-surface shadow-lift sm:max-w-md sm:rounded-l-2xl">
             <div className="flex items-start justify-between gap-3 border-b border-ledger-line px-5 py-4">
               <div>
@@ -1522,7 +1522,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                         className={`flex flex-col items-center justify-center min-h-11 rounded-md border text-center cursor-pointer ${FOCUS} ${
                           active
                             ? 'border-ledger-green bg-ledger-green/10 text-ledger-ink'
-                            : 'border-ledger-line bg-white text-ledger-muted hover:bg-ledger-paper'
+                            : 'border-ledger-line bg-ledger-surface text-ledger-muted hover:bg-ledger-paper'
                         }`}
                       >
                         <span className="text-xs font-semibold font-ledger-mono">{definition.label}</span>
@@ -1615,7 +1615,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                 <button
                   type="submit"
                   disabled={isCreating}
-                  className={`flex-1 inline-flex items-center justify-center gap-1.5 min-h-11 rounded-md bg-ledger-green text-white text-sm font-semibold transition-colors hover:bg-ledger-green/90 disabled:opacity-50 cursor-pointer ${FOCUS}`}
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 min-h-11 rounded-md bg-ledger-green text-ledger-surface text-sm font-semibold transition-colors hover:bg-ledger-green/90 disabled:opacity-50 cursor-pointer ${FOCUS}`}
                 >
                   {isCreating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                   Créer la boutique
@@ -1628,7 +1628,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
       {createdAccess && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="fixed inset-0 bg-ledger-ink/50 backdrop-blur-[2px]" onClick={() => setCreatedAccess(null)} />
+          <div className="fixed inset-0 bg-ledger-ink/50 dark:bg-black/60 backdrop-blur-[2px]" onClick={() => setCreatedAccess(null)} />
           <div className="relative my-auto w-full max-w-md overflow-hidden rounded-2xl bg-ledger-surface shadow-lift">
             <div className="border-b border-ledger-line px-6 py-5">
               <div className="flex items-center justify-between text-xs font-ledger-mono text-ledger-muted">
@@ -1701,7 +1701,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`flex-1 inline-flex items-center justify-center gap-1.5 min-h-11 rounded-md bg-ledger-green text-white text-sm font-semibold transition-colors hover:bg-ledger-green/90 cursor-pointer ${FOCUS}`}
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 min-h-11 rounded-md bg-ledger-green text-ledger-surface text-sm font-semibold transition-colors hover:bg-ledger-green/90 cursor-pointer ${FOCUS}`}
                 >
                   <MessageCircle className="w-4 h-4" />
                   Envoyer par WhatsApp
@@ -1738,7 +1738,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
             onClick={() => {
               if (!isGeneratingPdf) setPdfTarget(null);
             }}
-            className="fixed inset-0 bg-ledger-ink/50 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-ledger-ink/50 dark:bg-black/60 backdrop-blur-[2px]"
           />
           <div className="relative my-auto w-full max-w-md overflow-hidden rounded-2xl bg-ledger-surface shadow-lift">
             <div className="flex items-start justify-between gap-3 border-b border-ledger-line px-5 py-4">
@@ -1819,7 +1819,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
       {confirmRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-ledger-ink/50 backdrop-blur-[2px]" onClick={() => setConfirmRequest(null)} />
+          <div className="absolute inset-0 bg-ledger-ink/50 dark:bg-black/60 backdrop-blur-[2px]" onClick={() => setConfirmRequest(null)} />
           <div
             role="alertdialog"
             aria-modal="true"
@@ -1844,9 +1844,9 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                 }}
                 className={`flex-1 min-h-11 rounded-md text-sm font-semibold transition-colors hover:brightness-95 cursor-pointer ${FOCUS} ${
                   confirmRequest.tone === 'red'
-                    ? 'bg-ledger-red text-white'
+                    ? 'bg-ledger-red text-ledger-surface'
                     : confirmRequest.tone === 'green'
-                      ? 'bg-ledger-green text-white'
+                      ? 'bg-ledger-green text-ledger-surface'
                       : 'bg-ledger-brass text-ledger-ink'
                 }`}
               >
@@ -1860,7 +1860,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-ledger-ink/50 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-ledger-ink/50 dark:bg-black/60 backdrop-blur-[2px]"
             onClick={() => { if (!isDeleting) setDeleteTarget(null); }}
           />
           <div
@@ -1908,7 +1908,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               <button
                 onClick={() => void handleDeleteStore()}
                 disabled={isDeleting || deleteConfirmText.trim() !== deleteTarget.slug}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 min-h-11 rounded-md bg-ledger-red text-white text-sm font-semibold transition-colors hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${FOCUS}`}
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 min-h-11 rounded-md bg-ledger-red text-ledger-surface text-sm font-semibold transition-colors hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${FOCUS}`}
               >
                 {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                 Supprimer
@@ -1920,7 +1920,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
       {quotaTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-ledger-ink/50 backdrop-blur-[2px]" onClick={() => setQuotaTarget(null)} />
+          <div className="absolute inset-0 bg-ledger-ink/50 dark:bg-black/60 backdrop-blur-[2px]" onClick={() => setQuotaTarget(null)} />
           <form
             onSubmit={submitQuota}
             className="relative w-full max-w-sm rounded-2xl bg-ledger-surface p-6 shadow-lift"
@@ -1955,7 +1955,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               </button>
               <button
                 type="submit"
-                className={`flex-1 min-h-11 rounded-md bg-ledger-green text-white text-sm font-semibold transition-colors hover:bg-ledger-green/90 cursor-pointer ${FOCUS}`}
+                className={`flex-1 min-h-11 rounded-md bg-ledger-green text-ledger-surface text-sm font-semibold transition-colors hover:bg-ledger-green/90 cursor-pointer ${FOCUS}`}
               >
                 Enregistrer
               </button>
@@ -1966,7 +1966,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
       {renewTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-ledger-ink/50 backdrop-blur-[2px]" onClick={() => setRenewTarget(null)} />
+          <div className="absolute inset-0 bg-ledger-ink/50 dark:bg-black/60 backdrop-blur-[2px]" onClick={() => setRenewTarget(null)} />
           <form
             onSubmit={submitRenew}
             className="relative w-full max-w-sm rounded-2xl bg-ledger-surface p-6 shadow-lift space-y-4"
@@ -1996,7 +1996,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                       className={`flex flex-col items-center justify-center min-h-11 rounded-md border text-center cursor-pointer ${FOCUS} ${
                         active
                           ? 'border-ledger-green bg-ledger-green/10 text-ledger-ink'
-                          : 'border-ledger-line bg-white text-ledger-muted hover:bg-ledger-paper'
+                          : 'border-ledger-line bg-ledger-surface text-ledger-muted hover:bg-ledger-paper'
                       }`}
                     >
                       <span className="text-xs font-semibold font-ledger-mono">{definition.label}</span>
@@ -2127,7 +2127,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
       {isNotifModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="absolute inset-0 bg-ledger-ink/50 backdrop-blur-[2px]" onClick={() => setIsNotifModalOpen(false)} />
+          <div className="absolute inset-0 bg-ledger-ink/50 dark:bg-black/60 backdrop-blur-[2px]" onClick={() => setIsNotifModalOpen(false)} />
           <div className="relative my-auto w-full max-w-lg overflow-hidden rounded-2xl bg-ledger-surface shadow-lift">
             <div className="flex items-start justify-between gap-3 border-b border-ledger-line px-5 py-4">
               <div className="flex items-start gap-3">
@@ -2237,7 +2237,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                 <button
                   type="submit"
                   disabled={isSendingNotif}
-                  className={`flex-1 min-h-11 rounded-md bg-ledger-green text-white text-sm font-semibold transition-colors hover:bg-ledger-green/90 disabled:opacity-50 cursor-pointer ${FOCUS}`}
+                  className={`flex-1 min-h-11 rounded-md bg-ledger-green text-ledger-surface text-sm font-semibold transition-colors hover:bg-ledger-green/90 disabled:opacity-50 cursor-pointer ${FOCUS}`}
                 >
                   {isSendingNotif ? 'Envoi...' : 'Envoyer la notification'}
                 </button>
