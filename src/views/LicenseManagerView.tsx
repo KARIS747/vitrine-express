@@ -586,7 +586,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
     setMenuOpenId(null);
     setConfirmRequest({
       title: 'Générer un nouveau PIN ?',
-      message: `L'ancien PIN de ${store.name} ne fonctionnera plus. Le nouveau PIN s'affichera une seule fois.`,
+      message: `L'ancien PIN de ${store.name} ne fonctionnera plus et le nouveau s'affichera une seule fois. Vérifiez que la demande vient bien du numéro enregistré (${store.whatsapp_number}) et transmettez le PIN à ce numéro uniquement.`,
       confirmLabel: 'Générer le PIN',
       tone: 'red',
       onConfirm: () => void handleResetPin(store),
@@ -1778,7 +1778,8 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
 
               <div className="p-3 rounded-md bg-ledger-brass-soft border border-ledger-brass/30 text-xs text-ledger-ink leading-relaxed">
                 Le PIN actuel n'est jamais réaffiché. Pour l'inclure dans le PDF, un nouveau PIN
-                sera généré et l'ancien ne fonctionnera plus.
+                sera généré et l'ancien ne fonctionnera plus. Transmettez le PDF uniquement au
+                numéro enregistré ({pdfTarget.whatsapp_number}).
               </div>
 
               <div className="space-y-2 pt-1">
