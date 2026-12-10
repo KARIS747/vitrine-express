@@ -72,12 +72,240 @@
       <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     </noscript>
     
+
+    <!-- First-paint skeleton (replaced by React on mount) -->
+    <style>
+      #ve-skeleton {
+        min-height: 100vh;
+        background: #F9FAF6;
+        color: #10201B;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      }
+      #ve-skeleton .ve-sk-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        height: 56px;
+        padding: 0 16px;
+        border-bottom: 1px solid #D6DCD2;
+        background: #F9FAF6;
+      }
+      #ve-skeleton .ve-sk-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 15px;
+      }
+      #ve-skeleton .ve-sk-emblem {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        background: #0B6B4F;
+        color: #F9FAF6;
+        font-family: Georgia, serif;
+        font-size: 14px;
+      }
+      #ve-skeleton .ve-sk-main {
+        max-width: 1152px;
+        margin: 0 auto;
+        padding: 56px 16px;
+      }
+      #ve-skeleton .ve-sk-grid {
+        display: grid;
+        gap: 40px;
+        align-items: center;
+      }
+      @media (min-width: 1024px) {
+        #ve-skeleton .ve-sk-grid { grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr); gap: 64px; }
+      }
+      #ve-skeleton .ve-sk-block {
+        border-radius: 4px;
+        background: #E3E6DF;
+        animation: ve-sk-pulse 1.6s ease-in-out infinite;
+      }
+      #ve-skeleton .ve-sk-tag {
+        width: 180px;
+        height: 14px;
+        border-left: 2px solid #0B6B4F;
+        padding-left: 12px;
+        background: transparent;
+      }
+      #ve-skeleton .ve-sk-tag::after {
+        content: '';
+        display: block;
+        width: 140px;
+        height: 12px;
+        border-radius: 4px;
+        background: #DCEBE2;
+      }
+      #ve-skeleton .ve-sk-title {
+        margin-top: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      #ve-skeleton .ve-sk-title .ve-sk-block { height: clamp(28px, 5vw, 44px); }
+      #ve-skeleton .ve-sk-title .ve-sk-block:last-child { width: 72%; }
+      #ve-skeleton .ve-sk-text {
+        margin-top: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #ve-skeleton .ve-sk-text .ve-sk-block { height: 12px; }
+      #ve-skeleton .ve-sk-text .ve-sk-block:nth-child(2) { width: 84%; }
+      #ve-skeleton .ve-sk-actions {
+        margin-top: 32px;
+        display: flex;
+        gap: 12px;
+      }
+      #ve-skeleton .ve-sk-btn {
+        width: 150px;
+        height: 44px;
+        border-radius: 6px;
+        background: #0B6B4F;
+        opacity: .85;
+      }
+      #ve-skeleton .ve-sk-btn.ghost {
+        background: transparent;
+        border: 1px solid #D6DCD2;
+        opacity: 1;
+      }
+      #ve-skeleton .ve-sk-card {
+        border: 1px solid #D6DCD2;
+        background: #EDEFE8;
+        padding: 20px;
+        box-shadow: 6px 6px 0 #D6DCD2;
+      }
+      #ve-skeleton .ve-sk-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #D6DCD2;
+      }
+      #ve-skeleton .ve-sk-card-body {
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #ve-skeleton .ve-sk-card-body .ve-sk-block { height: 12px; }
+      #ve-skeleton .ve-sk-card-body .ve-sk-block:nth-child(1) { width: 60%; }
+      #ve-skeleton .ve-sk-card-body .ve-sk-block:nth-child(2) { width: 90%; }
+      #ve-skeleton .ve-sk-card-body .ve-sk-block:nth-child(3) { width: 45%; }
+      #ve-skeleton .ve-sk-stores {
+        margin-top: 48px;
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      }
+      #ve-skeleton .ve-sk-store {
+        border: 1px solid #D6DCD2;
+        background: #F9FAF6;
+        overflow: hidden;
+      }
+      #ve-skeleton .ve-sk-store-img { height: 96px; background: #DCE3DA; }
+      #ve-skeleton .ve-sk-store-body { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+      #ve-skeleton .ve-sk-store-body .ve-sk-block { height: 10px; }
+      #ve-skeleton .ve-sk-store-body .ve-sk-block:nth-child(1) { width: 65%; }
+      #ve-skeleton .ve-sk-store-body .ve-sk-block:nth-child(2) { width: 40%; }
+      @keyframes ve-sk-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: .55; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #ve-skeleton .ve-sk-block { animation: none; }
+      }
+      @media (prefers-color-scheme: dark) {
+        #ve-skeleton { background: #0E1410; color: #ECF1EA; }
+        #ve-skeleton .ve-sk-bar { background: #17201A; border-color: #2C3830; }
+        #ve-skeleton .ve-sk-block { background: #243128; }
+        #ve-skeleton .ve-sk-tag::after { background: #12352A; }
+        #ve-skeleton .ve-sk-btn { background: #3FC79A; }
+        #ve-skeleton .ve-sk-btn.ghost { background: transparent; border-color: #2C3830; }
+        #ve-skeleton .ve-sk-card { background: #17201A; border-color: #2C3830; box-shadow: 6px 6px 0 #0A0F0C; }
+        #ve-skeleton .ve-sk-card-head { border-color: #2C3830; }
+        #ve-skeleton .ve-sk-store { background: #17201A; border-color: #2C3830; }
+        #ve-skeleton .ve-sk-store-img { background: #243128; }
+        #ve-skeleton .ve-sk-emblem { background: #3FC79A; color: #0E1410; }
+      }
+    </style>
+
     <!-- App Favicon -->
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
   </head>
   <body class="h-full bg-warm-50 text-ink-950 font-sans overflow-x-hidden">
-    <div id="root" class="min-h-full flex flex-col"></div>
+    <div id="root" class="min-h-full flex flex-col">
+      <div id="ve-skeleton" role="status" aria-label="Chargement de VitrineExpress">
+        <div class="ve-sk-bar">
+          <span class="ve-sk-brand">
+            <span class="ve-sk-emblem">V</span>
+            VitrineExpress
+          </span>
+          <span class="ve-sk-block" style="width: 96px; height: 28px; border-radius: 999px;"></span>
+        </div>
+        <div class="ve-sk-main">
+          <div class="ve-sk-grid">
+            <div>
+              <div class="ve-sk-tag"></div>
+              <div class="ve-sk-title">
+                <div class="ve-sk-block"></div>
+                <div class="ve-sk-block"></div>
+              </div>
+              <div class="ve-sk-text">
+                <div class="ve-sk-block"></div>
+                <div class="ve-sk-block"></div>
+              </div>
+              <div class="ve-sk-actions">
+                <div class="ve-sk-btn"></div>
+                <div class="ve-sk-btn ghost"></div>
+              </div>
+            </div>
+            <div class="ve-sk-card">
+              <div class="ve-sk-card-head">
+                <div class="ve-sk-block" style="width: 40%; height: 14px;"></div>
+                <div class="ve-sk-block" style="width: 56px; height: 14px;"></div>
+              </div>
+              <div class="ve-sk-card-body">
+                <div class="ve-sk-block"></div>
+                <div class="ve-sk-block"></div>
+                <div class="ve-sk-block"></div>
+              </div>
+            </div>
+          </div>
+          <div class="ve-sk-stores">
+            <div class="ve-sk-store">
+              <div class="ve-sk-store-img"></div>
+              <div class="ve-sk-store-body">
+                <div class="ve-sk-block"></div>
+                <div class="ve-sk-block"></div>
+              </div>
+            </div>
+            <div class="ve-sk-store">
+              <div class="ve-sk-store-img"></div>
+              <div class="ve-sk-store-body">
+                <div class="ve-sk-block"></div>
+                <div class="ve-sk-block"></div>
+              </div>
+            </div>
+            <div class="ve-sk-store">
+              <div class="ve-sk-store-img"></div>
+              <div class="ve-sk-store-body">
+                <div class="ve-sk-block"></div>
+                <div class="ve-sk-block"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
