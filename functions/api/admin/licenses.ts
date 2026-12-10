@@ -195,8 +195,60 @@ export const onRequestGet = async (context: { request: Request; env: Env }) => {
   const denial = await guardAdmin(context.request, context.env);
   if (denial) return denial;
   const db = context.env.DB;
+  const url = new URL(context.request.url);
+  const storeId = String(url.searchParams.get("storeId") ?? "").trim();
 
   try {
+    if (storeId) {
+      const store = await db
+        .prepare(`${STORE_SELECT} WHERE s.id = ?`)
+        .bind(storeId)
+        .first();
+      if (!store) return json({ error: "Boutique introuvable" }, 404);
+
+      const payments = await db
+        .prepare(`
+          SELECT id, plan, months, amount, status, note, created_at
+          FROM license_payments
+          WHERE store_id = ?
+          ORDER BY created_at DESC
+          LIMIT 20
+        `)
+        .bind(storeId)
+        .all();
+      const credits = await db
+        .prepare(`
+          SELECT rc.id, rc.amount, rc.status, rc.note, rc.created_at, rc.code_id, c.code AS code
+          FROM referral_credits rc
+          LEFT JOIN referral_codes c ON c.id = rc.code_id
+          WHERE rc.referred_store_id = ?
+          ORDER BY rc.created_at DESC
+          LIMIT 20
+        `)
+        .bind(storeId)
+        .all();
+      const transactions = await db
+        .prepare(`
+          SELECT id, plan, amount, status, provider, provider_reference, created_at, paid_at
+          FROM payment_transactions
+          WHERE store_id = ?
+          ORDER BY created_at DESC
+          LIMIT 20
+        `)
+        .bind(storeId)
+        .all();
+
+      return json({
+        success: true,
+        detail: {
+          store: withoutPinHash(store),
+          payments: payments.results ?? [],
+          credits: credits.results ?? [],
+          transactions: transactions.results ?? [],
+        },
+      });
+    }
+
     const { results: stores } = await db
       .prepare(`${STORE_SELECT} ORDER BY s.is_active DESC, s.expires_at ASC`)
       .all();

@@ -13,6 +13,7 @@ export interface MockD1Options {
   referral_partners?: any[];
   referral_codes?: any[];
   error_events?: any[];
+  payment_transactions?: any[];
 }
 
 export function createMockD1(initial: MockD1Options = {}) {
@@ -30,6 +31,7 @@ export function createMockD1(initial: MockD1Options = {}) {
   const referralPartners = [...(initial.referral_partners || [])];
   const referralCodes = [...(initial.referral_codes || [])];
   const errorEvents = [...(initial.error_events || [])];
+  const paymentTransactions = [...(initial.payment_transactions || [])];
 
   function latest(records: any[]): any {
     return [...records].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).pop() || null;
@@ -430,6 +432,33 @@ export function createMockD1(initial: MockD1Options = {}) {
         if (norm.includes('from stores where referred_by_code_id = ?')) {
           const codeId = params[0];
           return { results: stores.filter((store) => store.referred_by_code_id === codeId) };
+        }
+        if (norm.includes('from license_payments where store_id')) {
+          const storeId = params[0];
+          return {
+            results: licensePayments
+              .filter((payment) => payment.store_id === storeId)
+              .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))),
+          };
+        }
+        if (norm.includes('from referral_credits rc') && norm.includes('left join referral_codes')) {
+          const storeId = params[0];
+          return {
+            results: referralCredits
+              .filter((credit) => credit.referred_store_id === storeId)
+              .map((credit) => ({
+                ...credit,
+                code: referralCodes.find((code) => code.id === credit.code_id)?.code ?? null,
+              })),
+          };
+        }
+        if (norm.includes('from payment_transactions where store_id')) {
+          const storeId = params[0];
+          return {
+            results: paymentTransactions
+              .filter((transaction) => transaction.store_id === storeId)
+              .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))),
+          };
         }
         if (norm.includes('from referral_credits rc') && norm.includes('left join stores')) {
           const codeId = params[0];
@@ -895,6 +924,7 @@ export function createMockD1(initial: MockD1Options = {}) {
     referralPartners,
     referralCodes,
     errorEvents,
+    paymentTransactions,
     prepare(sql: string) {
       return createStatement(sql);
     },

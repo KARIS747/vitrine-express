@@ -38,6 +38,38 @@ export interface CreateReferralCodePayload {
   note?: string | null;
 }
 
+export interface AdminStoreDetail {
+  store: Store;
+  payments: {
+    id: string;
+    plan: string;
+    months: number;
+    amount: number;
+    status: string;
+    note: string | null;
+    created_at: string;
+  }[];
+  credits: {
+    id: string;
+    amount: number;
+    status: string;
+    note: string | null;
+    created_at: string;
+    code_id: string | null;
+    code: string | null;
+  }[];
+  transactions: {
+    id: string;
+    plan: string;
+    amount: number;
+    status: string;
+    provider: string;
+    provider_reference: string | null;
+    created_at: string;
+    paid_at: string | null;
+  }[];
+}
+
 export interface AdminErrorEntry {
   id: string;
   source: 'client' | 'server';
@@ -622,6 +654,23 @@ class DatabaseService {
         return { success: false, error: data.error ?? 'Erreur de chargement des statistiques' };
       }
       return { success: true, analytics: data as AdminAnalytics };
+    } catch {
+      return { success: false, error: 'Erreur réseau' };
+    }
+  }
+
+  async getAdminStoreDetail(storeId: string): Promise<{ success: boolean; detail?: AdminStoreDetail; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/admin/licenses?storeId=${encodeURIComponent(storeId)}`);
+      const data = await parseJson(res);
+      if (res.status === 401) {
+        this.clearAdminKey();
+        return { success: false, error: data.error ?? 'Session administrateur expirée' };
+      }
+      if (!res.ok || !data.detail) {
+        return { success: false, error: data.error ?? 'Erreur de chargement de la boutique' };
+      }
+      return { success: true, detail: data.detail as AdminStoreDetail };
     } catch {
       return { success: false, error: 'Erreur réseau' };
     }

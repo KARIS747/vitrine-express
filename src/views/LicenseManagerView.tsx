@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Store } from '../types';
-import { dbService, AdminAnalytics, AdminErrorSummary, CreatedStoreAccess } from '../services/db';
+import { dbService, AdminAnalytics, AdminErrorSummary, AdminStoreDetail, CreatedStoreAccess } from '../services/db';
 import { formatDate, formatFCFA } from '../utils/formatters';
 import { downloadStoreAccessPdf } from '../utils/accessSheet';
 import {
@@ -25,14 +25,18 @@ import {
   ArrowLeft,
   Bell,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   Check,
   CheckCircle2,
   Coins,
   Copy,
+  CreditCard,
   Eye,
   EyeOff,
   FileDown,
   Gift,
+  Info,
   KeyRound,
   Loader2,
   LogOut,
@@ -135,6 +139,22 @@ function shortSerial(store: Store): string {
   return id.slice(-4).toUpperCase() || '0000';
 }
 
+function shortDateTime(value?: string | null): string {
+  const raw = String(value ?? '').trim().replace(' ', 'T');
+  if (!raw) return '—';
+  const date = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(raw) ? raw : `${raw}Z`);
+  if (Number.isNaN(date.getTime())) return raw;
+  return date.toLocaleString('fr-FR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+const PAGE_SIZE = 12;
+
 function todayLabel(): string {
   return new Intl.DateTimeFormat('fr-FR', {
     day: 'numeric',
@@ -232,6 +252,10 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
   const [sortBy, setSortBy] = useState<SortOption>('status');
   const [actionId, setActionId] = useState<string | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [detailTarget, setDetailTarget] = useState<Store | null>(null);
+  const [detailData, setDetailData] = useState<AdminStoreDetail | null>(null);
+  const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Store | null>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -607,6 +631,23 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
     setDeleteConfirmText('');
   };
 
+  const openStoreDetail = async (store: Store) => {
+    setMenuOpenId(null);
+    setDetailTarget(store);
+    setDetailData(null);
+    setIsDetailLoading(true);
+    try {
+      const result = await dbService.getAdminStoreDetail(store.id);
+      if (result.success && result.detail) {
+        setDetailData(result.detail);
+      } else {
+        toast.error(result.error ?? 'Impossible de charger la boutique');
+      }
+    } finally {
+      setIsDetailLoading(false);
+    }
+  };
+
   const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const items = Array.from(
       event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'),
@@ -727,6 +768,14 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
         }
       });
   }, [searchQuery, statusFilter, planFilter, referralFilter, sortBy, stores]);
+
+  const pageCount = Math.max(1, Math.ceil(filteredStores.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pagedStores = filteredStores.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, statusFilter, planFilter, referralFilter, sortBy]);
 
   const enRegleCount = stores.filter((store) => Boolean(store.is_active) && daysUntil(store.expires_at) >= 30).length;
   const aEcheanceCount = stores.filter((store) => Boolean(store.is_active) && daysUntil(store.expires_at) < 30).length;
@@ -1369,6 +1418,14 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                               <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-ledger-muted/80">Gérer</p>
                               <button
                                 role="menuitem"
+                                onClick={() => void openStoreDetail(store)}
+                                className={`w-full flex items-center gap-2.5 px-3 py-2.5 min-h-10 text-sm text-left text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
+                              >
+                                <Info className="w-4 h-4 text-ledger-muted" />
+                                Voir les détails
+                              </button>
+                              <button
+                                role="menuitem"
                                 onClick={() => {
                                   setMenuOpenId(null);
                                   onSelectStore(store);
@@ -1454,7 +1511,215 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
             })
           )}
         </div>
+
+        {filteredStores.length > PAGE_SIZE && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-ledger-muted">
+            <span className="tabular-nums">
+              {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filteredStores.length)} sur {filteredStores.length}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setPage(Math.max(1, currentPage - 1))}
+                disabled={currentPage <= 1}
+                className={`inline-flex items-center gap-1 min-h-9 px-3 rounded-full border border-ledger-line bg-ledger-surface disabled:opacity-40 disabled:cursor-not-allowed hover:text-ledger-ink transition-colors cursor-pointer ${FOCUS}`}
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                Précédent
+              </button>
+              <span className="px-1 tabular-nums">{currentPage} / {pageCount}</span>
+              <button
+                onClick={() => setPage(Math.min(pageCount, currentPage + 1))}
+                disabled={currentPage >= pageCount}
+                className={`inline-flex items-center gap-1 min-h-9 px-3 rounded-full border border-ledger-line bg-ledger-surface disabled:opacity-40 disabled:cursor-not-allowed hover:text-ledger-ink transition-colors cursor-pointer ${FOCUS}`}
+              >
+                Suivant
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+
+      {detailTarget && (() => {
+        const store = detailData?.store ?? detailTarget;
+        const plan = store.plan ?? planFromQuota(store.max_products);
+        const days = daysUntil(store.expires_at);
+        return (
+          <div className="fixed inset-0 z-50 flex sm:justify-end">
+            <div
+              className="absolute inset-0 bg-ledger-ink/40 dark:bg-black/50 backdrop-blur-[1px]"
+              onClick={() => setDetailTarget(null)}
+            />
+            <aside className="relative flex h-full w-full flex-col border-l border-ledger-line bg-ledger-surface shadow-lift sm:max-w-md sm:rounded-l-2xl">
+              <header className="flex items-start justify-between gap-3 border-b border-ledger-line px-5 py-4">
+                <div className="min-w-0">
+                  <p className="text-xs text-ledger-muted">Fiche boutique</p>
+                  <h2 className="mt-0.5 truncate font-registry text-xl font-semibold text-ledger-ink">{store.name}</h2>
+                  <p className="mt-0.5 text-xs text-ledger-muted">
+                    {store.city}{store.quarter ? `, ${store.quarter}` : ''} · inscrite le {shortDateTime(store.created_at)}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setDetailTarget(null)}
+                  className={`h-9 w-9 shrink-0 inline-flex items-center justify-center rounded-md text-ledger-muted hover:text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
+                  aria-label="Fermer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </header>
+
+              <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+                {isDetailLoading || !detailData ? (
+                  <div className="flex flex-col items-center justify-center py-16 text-sm text-ledger-muted">
+                    <Loader2 className="mb-3 h-6 w-6 animate-spin text-ledger-green" />
+                    Chargement de la fiche...
+                  </div>
+                ) : (
+                  <>
+                    <section>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <PlanBadge plan={plan} />
+                        <StatusPill status={getStoreStatus(store)} />
+                        {Number(store.amount_due) > 0 && (
+                          <span className="text-xs font-medium text-ledger-red">{formatFCFA(Number(store.amount_due))} dû</span>
+                        )}
+                      </div>
+                      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+                        <div>
+                          <dt className="text-ledger-muted">Quota</dt>
+                          <dd className="mt-0.5 font-ledger-mono text-sm text-ledger-ink">{store.current_products_count ?? 0} / {store.max_products}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-ledger-muted">Échéance</dt>
+                          <dd className={`mt-0.5 font-ledger-mono text-sm ${days <= 0 ? 'text-ledger-red' : 'text-ledger-ink'}`}>
+                            {formatDate(store.expires_at)} {days > 0 ? `(${days} j)` : '(échu)'}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-ledger-muted">WhatsApp</dt>
+                          <dd className="mt-0.5 font-ledger-mono text-sm text-ledger-ink">{store.whatsapp_number}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-ledger-muted">Vitrine</dt>
+                          <dd className="mt-0.5 truncate font-ledger-mono text-sm text-ledger-ink">/boutique/{store.slug}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-ledger-muted">Encaissé</dt>
+                          <dd className="mt-0.5 font-ledger-mono text-sm text-ledger-ink">{formatFCFA(Number(store.price_paid) || 0)}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-ledger-muted">Parrain</dt>
+                          <dd className="mt-0.5 text-sm text-ledger-ink">
+                            {store.referral_code ? `${store.referral_code} · ${store.referral_partner_name ?? 'partenaire'}` : '—'}
+                          </dd>
+                        </div>
+                      </dl>
+                    </section>
+
+                    <section>
+                      <h3 className="flex items-center gap-2 text-xs font-medium text-ledger-muted">
+                        <Gift className="h-3.5 w-3.5 text-ledger-brass" />
+                        Commissions parrain
+                      </h3>
+                      {detailData.credits.length === 0 ? (
+                        <p className="mt-2 text-xs text-ledger-muted">Aucune commission.</p>
+                      ) : (
+                        <ul className="mt-2 divide-y divide-ledger-line/70">
+                          {detailData.credits.map((credit) => (
+                            <li key={credit.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 py-2 text-xs">
+                              <span className="font-ledger-mono text-ledger-ink">{credit.code ?? credit.code_id ?? 'Code'}</span>
+                              <span className="tabular-nums text-ledger-ink">{formatFCFA(Number(credit.amount) || 0)}</span>
+                              <span className={`rounded-full px-1.5 py-0.5 font-medium ${credit.status === 'paid' ? 'bg-ledger-green-soft text-ledger-green' : credit.status === 'due' ? 'bg-ledger-red-soft text-ledger-red' : 'bg-ledger-paper text-ledger-muted'}`}>
+                                {credit.status === 'paid' ? 'versée' : credit.status === 'due' ? 'due' : 'annulée'}
+                              </span>
+                              <span className="ml-auto text-ledger-muted">{shortDateTime(credit.created_at)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+
+                    <section>
+                      <h3 className="flex items-center gap-2 text-xs font-medium text-ledger-muted">
+                        <Coins className="h-3.5 w-3.5 text-ledger-brass" />
+                        Paiements de licence
+                      </h3>
+                      {detailData.payments.length === 0 ? (
+                        <p className="mt-2 text-xs text-ledger-muted">Aucun paiement enregistré.</p>
+                      ) : (
+                        <ul className="mt-2 divide-y divide-ledger-line/70">
+                          {detailData.payments.map((payment) => (
+                            <li key={payment.id} className="py-2 text-xs">
+                              <div className="flex flex-wrap items-baseline gap-x-2">
+                                <span className="font-medium text-ledger-ink">{planLabel(payment.plan as PlanId)}</span>
+                                <span className="tabular-nums text-ledger-ink">{formatFCFA(Number(payment.amount) || 0)}</span>
+                                <span className={`rounded-full px-1.5 py-0.5 font-medium ${payment.status === 'paid' ? 'bg-ledger-green-soft text-ledger-green' : payment.status === 'due' ? 'bg-ledger-red-soft text-ledger-red' : 'bg-ledger-paper text-ledger-muted'}`}>
+                                  {payment.status}
+                                </span>
+                                <span className="ml-auto text-ledger-muted">{shortDateTime(payment.created_at)}</span>
+                              </div>
+                              {payment.note && <p className="mt-1 line-clamp-2 text-ledger-muted">{payment.note}</p>}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+
+                    <section>
+                      <h3 className="flex items-center gap-2 text-xs font-medium text-ledger-muted">
+                        <CreditCard className="h-3.5 w-3.5 text-ledger-green" />
+                        Transactions en ligne
+                      </h3>
+                      {detailData.transactions.length === 0 ? (
+                        <p className="mt-2 text-xs text-ledger-muted">Aucune transaction en ligne.</p>
+                      ) : (
+                        <ul className="mt-2 divide-y divide-ledger-line/70">
+                          {detailData.transactions.map((transaction) => (
+                            <li key={transaction.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 py-2 text-xs">
+                              <span className="font-medium text-ledger-ink">{planLabel(transaction.plan as PlanId)}</span>
+                              <span className="tabular-nums text-ledger-ink">{formatFCFA(Number(transaction.amount) || 0)}</span>
+                              <span className={`rounded-full px-1.5 py-0.5 font-medium ${transaction.status === 'paid' ? 'bg-ledger-green-soft text-ledger-green' : transaction.status === 'pending' ? 'bg-ledger-brass-soft text-ledger-brass' : 'bg-ledger-red-soft text-ledger-red'}`}>
+                                {transaction.status}
+                              </span>
+                              <span className="ml-auto font-ledger-mono text-ledger-muted">{transaction.provider_reference ?? shortDateTime(transaction.created_at)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  </>
+                )}
+              </div>
+
+              <footer className="border-t border-ledger-line px-5 py-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => { setDetailTarget(null); openRenewDialog(store); }}
+                    className={`inline-flex items-center gap-1.5 min-h-10 rounded-full border border-ledger-line px-3.5 text-sm font-medium text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Renouveler
+                  </button>
+                  <button
+                    onClick={() => { setDetailTarget(null); setPdfTarget(store); }}
+                    className={`inline-flex items-center gap-1.5 min-h-10 rounded-full border border-ledger-line px-3.5 text-sm font-medium text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
+                  >
+                    <FileDown className="h-3.5 w-3.5" />
+                    Fiche PDF
+                  </button>
+                  <button
+                    onClick={() => void copyText(buildOnboardingMessage(store), 'Message d’accueil copié')}
+                    className={`inline-flex items-center gap-1.5 min-h-10 rounded-full border border-ledger-line px-3.5 text-sm font-medium text-ledger-ink hover:bg-ledger-paper transition-colors cursor-pointer ${FOCUS}`}
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    Copier les accès
+                  </button>
+                </div>
+              </footer>
+            </aside>
+          </div>
+        );
+      })()}
 
       {isCreateOpen && (
         <div className="fixed inset-0 z-50 flex sm:justify-end">

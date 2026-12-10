@@ -64,6 +64,45 @@ describe('Admin API: /api/admin/licenses', () => {
     });
   });
 
+  describe('onRequestGet (Store Detail)', () => {
+    it('returns the store with its payment history', async () => {
+      const db = createMockD1({
+        stores: [sampleStore],
+        license_payments: [
+          { id: 'pay_1', store_id: 'store_123', plan: 'pro', months: 12, amount: 8000, status: 'paid', note: 'Renouvellement Pro', created_at: '2026-11-01' },
+        ],
+        referral_credits: [
+          { id: 'credit_1', code_id: 'code_1', referred_store_id: 'store_123', amount: 800, status: 'due', created_at: '2026-11-02' },
+        ],
+        payment_transactions: [
+          { id: 'tx_1', store_id: 'store_123', plan: 'pro', amount: 8000, status: 'paid', provider: 'geniuspay', provider_reference: 'TXN-1', created_at: '2026-11-01' },
+        ],
+      });
+
+      const res = await onRequestGet({
+        request: new Request('http://localhost/api/admin/licenses?storeId=store_123', { headers: authHeaders }),
+        env: { DB: db, ADMIN_KEY, PIN_PEPPER },
+      });
+
+      expect(res.status).toBe(200);
+      const data = await res.json();
+      expect(data.detail.store.id).toBe('store_123');
+      expect(data.detail.store.pin_code).toBeUndefined();
+      expect(data.detail.payments).toHaveLength(1);
+      expect(data.detail.credits[0].amount).toBe(800);
+      expect(data.detail.transactions[0].provider_reference).toBe('TXN-1');
+    });
+
+    it('returns 404 for an unknown store', async () => {
+      const db = createMockD1({ stores: [sampleStore] });
+      const res = await onRequestGet({
+        request: new Request('http://localhost/api/admin/licenses?storeId=store_missing', { headers: authHeaders }),
+        env: { DB: db, ADMIN_KEY, PIN_PEPPER },
+      });
+      expect(res.status).toBe(404);
+    });
+  });
+
   describe('onRequestPost (Create Store & License)', () => {
     it('rejects creation if storeName is missing', async () => {
       const db = createMockD1();
