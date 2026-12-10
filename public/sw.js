@@ -1,5 +1,5 @@
-const CACHE_NAME = 'vitrine-express-v4';
-const APP_SHELL = ['/', '/index.html', '/manifest.json'];
+const CACHE_NAME = 'vitrine-express-v5';
+const APP_SHELL = ['/', '/index.html', '/offline.html', '/manifest.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -20,6 +20,12 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+const putInCache = (request, response) => {
+  if (!response || !response.ok) return;
+  const copy = response.clone();
+  caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
+};
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -32,18 +38,15 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
-          }
+          putInCache(request, response);
           return response;
         })
         .catch(async () => {
           const cached = await caches.match(request);
           if (cached) return cached;
-          return new Response(JSON.stringify({ error: "Connexion hors-ligne" }), {
+          return new Response(JSON.stringify({ error: 'Connexion hors-ligne' }), {
             status: 503,
-            headers: { "Content-Type": "application/json" }
+            headers: { 'Content-Type': 'application/json' },
           });
         })
     );
@@ -53,19 +56,22 @@ self.addEventListener('fetch', (event) => {
   // Ne pas cacher les routes marchands ou admin sensibles
   if (url.pathname.startsWith('/api/')) return;
 
+  // Navigations : réseau d'abord, puis page en cache, puis page hors-ligne dédiée.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
+          putInCache(request, response);
           return response;
         })
         .catch(async () => {
-          return (await caches.match(request)) ||
+          return (
+            (await caches.match(request)) ||
             (await caches.match('/index.html')) ||
             (await caches.match('/')) ||
-            Response.error();
+            (await caches.match('/offline.html')) ||
+            Response.error()
+          );
         })
     );
     return;
@@ -77,14 +83,12 @@ self.addEventListener('fetch', (event) => {
 
   if (!isStaticAsset) return;
 
+  // Assets statiques (hashés) : cache d'abord, rafraîchi en arrière-plan.
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkRequest = fetch(request)
         .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
-          }
+          putInCache(request, response);
           return response;
         })
         .catch(() => cached || Response.error());
