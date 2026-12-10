@@ -26,6 +26,8 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
           <img
             src={store.banner_url}
             alt={store.name}
+            decoding="async"
+            fetchPriority="high"
             className="w-full h-full object-cover opacity-60"
           />
         ) : (
@@ -45,6 +47,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
                 <img
                   src={store.logo_url}
                   alt={store.name}
+                  decoding="async"
                   className="w-full h-full object-cover rounded-xl"
                 />
               ) : (
