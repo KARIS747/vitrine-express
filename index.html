@@ -24,6 +24,7 @@
     <meta property="og:image" content="https://vitrine-express.pages.dev/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="VitrineExpress — vitrines et commandes WhatsApp" />
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content="VitrineExpress" />
 
@@ -35,6 +36,31 @@
     <meta name="twitter:image" content="https://vitrine-express.pages.dev/og-image.png" />
     
     <title>VitrineExpress — Vitrines Produits & WhatsApp</title>
+
+    <!-- Structured data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://vitrine-express.pages.dev/#organization",
+            "name": "VitrineExpress",
+            "url": "https://vitrine-express.pages.dev/",
+            "logo": "https://vitrine-express.pages.dev/icon-512.png"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://vitrine-express.pages.dev/#website",
+            "url": "https://vitrine-express.pages.dev/",
+            "name": "VitrineExpress",
+            "description": "Vitrines WhatsApp rapides et élégantes pour les commerçants du Cameroun.",
+            "publisher": { "@id": "https://vitrine-express.pages.dev/#organization" },
+            "inLanguage": "fr"
+          }
+        ]
+      }
+    </script>
 
     <!-- Typography: Plus Jakarta Sans & Outfit for the storefront; Fraunces & IBM Plex for the admin registry -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

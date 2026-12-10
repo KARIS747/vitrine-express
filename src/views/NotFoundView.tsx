@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Home, Compass, Store, AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../utils/i18n';
 
@@ -14,6 +14,16 @@ export const NotFoundView: React.FC<NotFoundViewProps> = ({
   attemptedPath,
 }) => {
   const { language } = useLanguage();
+
+  useEffect(() => {
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex';
+    document.head.appendChild(meta);
+    return () => {
+      meta.remove();
+    };
+  }, []);
 
   return (
     <main className="flex-1 flex items-center justify-center p-4 sm:p-6 my-auto">

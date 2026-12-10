@@ -48,9 +48,14 @@ export const onRequestGet = async (context: { request: Request; env: Env }) => {
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>${baseUrl}/merchant</loc>
+    <loc>${baseUrl}/cgu-cgv</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/confidentialite</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
   </url>
 ${storeUrls}
 </urlset>`.trim();
