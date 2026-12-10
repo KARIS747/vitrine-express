@@ -607,7 +607,7 @@ INSERT OR IGNORE INTO products (
     'Portefeuille Compagnon Cuir Véritable',
     'Portefeuille à multiples fentes pour cartes bancaires, billets et pièces avec zip sécurisé.',
     16000,
-    'https://cdn.dummyjson.com/product-images/womens-bags/heshe-women's-leather-bag/thumbnail.webp',
+    'https://cdn.dummyjson.com/product-images/womens-bags/heshe-women''s-leather-bag/thumbnail.webp',
     1, NULL, 0, 8
 ),
 (
@@ -679,7 +679,7 @@ INSERT OR IGNORE INTO products (
     'Robe de Soirée Noire Fendue',
     'Coupe sirène sublime en tissu soyeux extensible, parfaite pour vos dîners et galas.',
     38000,
-    'https://cdn.dummyjson.com/product-images/womens-dresses/black-women's-gown/thumbnail.webp',
+    'https://cdn.dummyjson.com/product-images/womens-dresses/black-women''s-gown/thumbnail.webp',
     1, NULL, 1, 1
 ),
 (
@@ -711,7 +711,7 @@ INSERT OR IGNORE INTO products (
     'Sac à Main Cuir Bleu Cobalt',
     'Sac bandoulière tendance pour femme avec fermoir métallique doré.',
     26000,
-    'https://cdn.dummyjson.com/product-images/womens-bags/blue-women's-handbag/thumbnail.webp',
+    'https://cdn.dummyjson.com/product-images/womens-bags/blue-women''s-handbag/thumbnail.webp',
     1, NULL, 0, 5
 ),
 (
@@ -719,7 +719,7 @@ INSERT OR IGNORE INTO products (
     'Sac de Luxe Cuir Marron Foncé',
     'Sac cabas spacieux en cuir pleine fleur, finitions soignées pour femme active.',
     35000,
-    'https://cdn.dummyjson.com/product-images/womens-bags/heshe-women's-leather-bag/thumbnail.webp',
+    'https://cdn.dummyjson.com/product-images/womens-bags/heshe-women''s-leather-bag/thumbnail.webp',
     1, NULL, 0, 6
 ),
 (
@@ -879,7 +879,7 @@ INSERT OR IGNORE INTO products (
     'Dior J adore Eau de Parfum',
     'Bouquet floral iconique façonné sur mesure comme une fleur sur mesure. Flacon 100ml.',
     68000,
-    'https://cdn.dummyjson.com/product-images/fragrances/dior-j'adore/thumbnail.webp',
+    'https://cdn.dummyjson.com/product-images/fragrances/dior-j''adore/thumbnail.webp',
     1, NULL, 1, 2
 ),
 (

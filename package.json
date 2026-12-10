@@ -15,7 +15,8 @@
     "db:local": "npx wrangler d1 execute vitrine_express_db --local --file=./schema.sql",
     "db:remote": "npx wrangler d1 execute vitrine_express_db --remote --file=./schema.sql",
     "db:migrate:local": "node scripts/migrate-d1.mjs --local",
-    "db:migrate:remote": "node scripts/migrate-d1.mjs --remote"
+    "db:migrate:remote": "node scripts/migrate-d1.mjs --remote",
+    "test:e2e": "npm run build && node scripts/e2e-smoke.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
