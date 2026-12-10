@@ -3,7 +3,6 @@ import { Store, Category, Product, ViewMode } from './types';
 import { dbService, MerchantSession } from './services/db';
 import { Navbar } from './components/Navbar';
 import { LandingView } from './views/LandingView';
-import { StorefrontView } from './views/StorefrontView';
 import { StorefrontSkeleton } from './components/StorefrontSkeleton';
 import { NotFoundView } from './views/NotFoundView';
 import { LegalView } from './views/LegalView';
@@ -17,6 +16,9 @@ const MerchantLoginView = lazy(() =>
 );
 const LicenseManagerView = lazy(() =>
   import('./views/LicenseManagerView').then((module) => ({ default: module.LicenseManagerView })),
+);
+const StorefrontView = lazy(() =>
+  import('./views/StorefrontView').then((module) => ({ default: module.StorefrontView })),
 );
 const RegisterView = lazy(() =>
   import('./views/RegisterView').then((module) => ({ default: module.RegisterView })),
@@ -523,14 +525,16 @@ export const App: React.FC = () => {
       )}
 
       {currentView === 'storefront' && activeStore && (
-        <StorefrontView
-          store={activeStore}
-          categories={categories}
-          products={products}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onGoHome={() => navigate('landing')}
-        />
+        <Suspense fallback={<ViewFallback />}>
+          <StorefrontView
+            store={activeStore}
+            categories={categories}
+            products={products}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onGoHome={() => navigate('landing')}
+          />
+        </Suspense>
       )}
 
       {currentView === 'not-found' && (
