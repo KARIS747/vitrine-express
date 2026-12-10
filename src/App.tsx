@@ -490,6 +490,13 @@ export const App: React.FC = () => {
     <div className="min-h-screen bg-warm-50 dark:bg-ink-950 text-ink-950 dark:text-ink-100 flex flex-col font-sans transition-colors">
       <Toaster position="top-right" richColors />
 
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-ledger-ink focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ledger-surface"
+      >
+        Aller au contenu
+      </a>
+
       <Navbar
         currentView={currentView}
         onNavigate={navigate}
@@ -504,6 +511,7 @@ export const App: React.FC = () => {
         </div>
       )}
 
+      <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
       {currentView === 'landing' && (
         <LandingView
           stores={publicStores}
@@ -576,6 +584,7 @@ export const App: React.FC = () => {
           />
         )}
       </Suspense>
+      </div>
 
     </div>
   );

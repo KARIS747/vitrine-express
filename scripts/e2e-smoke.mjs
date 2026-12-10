@@ -113,6 +113,17 @@ try {
     await page.getByText(STORE_NAME, { exact: false }).first().waitFor({ timeout: 20000 });
   });
 
+  await step('lien d’évitement accessible', async () => {
+    await page.goto(`${BASE}/`, { waitUntil: 'load' });
+    await page.keyboard.press('Tab');
+    const focused = await page.evaluate(() => document.activeElement?.textContent?.trim());
+    if (focused !== 'Aller au contenu') throw new Error(`lien d’évitement non focusé (${focused})`);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    const target = await page.evaluate(() => document.activeElement?.id);
+    if (target !== 'main-content') throw new Error(`cible du lien incorrecte (${target})`);
+  });
+
   await step('connexion marchand', async () => {
     await page.goto(`${BASE}/merchant`, { waitUntil: 'load' });
     await page.fill('input[autocomplete="username"]', STORE_NAME);
@@ -144,6 +155,22 @@ try {
     await page.fill('#admin-key', adminKey);
     await page.getByRole('button', { name: /Déverrouiller le registre/i }).click();
     await page.getByText(/Registre des boutiques/i).first().waitFor({ timeout: 20000 });
+  });
+  await step('piège de focus dans une modale', async () => {
+    await page.fill('input[placeholder^="Nom, téléphone"]', STORE_NAME);
+    await page.waitForTimeout(300);
+    await page.getByRole('button', { name: `Autres actions pour ${STORE_NAME}` }).click();
+    await page.getByRole('menuitem', { name: /Générer un nouveau PIN/ }).click();
+    const dialog = page.getByRole('alertdialog');
+    await dialog.waitFor({ timeout: 10000 });
+    const inside = await page.evaluate(() => {
+      const dialogEl = document.querySelector('[role="alertdialog"]');
+      return dialogEl ? dialogEl.contains(document.activeElement) : false;
+    });
+    if (!inside) throw new Error('le focus n’est pas piégé dans la modale');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    if (await page.getByRole('alertdialog').count()) throw new Error('Échap ne ferme pas la modale');
   });
 } catch (error) {
   failed = true;

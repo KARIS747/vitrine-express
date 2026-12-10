@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Store } from '../types';
 import { dbService, AdminAnalytics, AdminErrorSummary, AdminStoreDetail, CreatedStoreAccess } from '../services/db';
 import { formatDate, formatFCFA } from '../utils/formatters';
@@ -15,6 +15,7 @@ import {
   type PlanId,
 } from '../utils/plans';
 import { calculateRenewalExpectedAmount } from '../utils/referral';
+import { useFocusTrap } from '../utils/useFocusTrap';
 import { Sparkline } from '../components/admin/Sparkline';
 import { RingMeter } from '../components/admin/RingMeter';
 import { PlanBadge } from '../components/admin/PlanBadge';
@@ -243,6 +244,15 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
     daily: [],
   });
   const [errorSummary, setErrorSummary] = useState<AdminErrorSummary | null>(null);
+  const createPanelRef = useRef<HTMLDivElement>(null);
+  const createdAccessRef = useRef<HTMLDivElement>(null);
+  const pdfModalRef = useRef<HTMLDivElement>(null);
+  const confirmModalRef = useRef<HTMLDivElement>(null);
+  const deleteModalRef = useRef<HTMLDivElement>(null);
+  const quotaModalRef = useRef<HTMLFormElement>(null);
+  const renewModalRef = useRef<HTMLFormElement>(null);
+  const notifModalRef = useRef<HTMLDivElement>(null);
+  const detailDrawerRef = useRef<HTMLElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -285,6 +295,16 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
   const [notifType, setNotifType] = useState<'info' | 'success' | 'warning' | 'tip'>('info');
   const [notifLinkUrl, setNotifLinkUrl] = useState('');
   const [isSendingNotif, setIsSendingNotif] = useState(false);
+
+  useFocusTrap(createPanelRef, isCreateOpen, () => setIsCreateOpen(false));
+  useFocusTrap(createdAccessRef, Boolean(createdAccess), () => setCreatedAccess(null));
+  useFocusTrap(pdfModalRef, Boolean(pdfTarget), () => { if (!isGeneratingPdf) setPdfTarget(null); });
+  useFocusTrap(confirmModalRef, Boolean(confirmRequest), () => setConfirmRequest(null));
+  useFocusTrap(deleteModalRef, Boolean(deleteTarget), () => { if (!isDeleting) setDeleteTarget(null); });
+  useFocusTrap(quotaModalRef, Boolean(quotaTarget), () => setQuotaTarget(null));
+  useFocusTrap(renewModalRef, Boolean(renewTarget), () => setRenewTarget(null));
+  useFocusTrap(notifModalRef, isNotifModalOpen, () => setIsNotifModalOpen(false));
+  useFocusTrap(detailDrawerRef, Boolean(detailTarget), () => setDetailTarget(null));
 
   const handleSendNotification = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1550,7 +1570,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
               className="absolute inset-0 bg-ledger-ink/40 dark:bg-black/50 backdrop-blur-[1px]"
               onClick={() => setDetailTarget(null)}
             />
-            <aside className="relative flex h-full w-full flex-col border-l border-ledger-line bg-ledger-surface shadow-lift sm:max-w-md sm:rounded-l-2xl">
+            <aside ref={detailDrawerRef} className="relative flex h-full w-full flex-col border-l border-ledger-line bg-ledger-surface shadow-lift sm:max-w-md sm:rounded-l-2xl">
               <header className="flex items-start justify-between gap-3 border-b border-ledger-line px-5 py-4">
                 <div className="min-w-0">
                   <p className="text-xs text-ledger-muted">Fiche boutique</p>
@@ -1724,7 +1744,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
       {isCreateOpen && (
         <div className="fixed inset-0 z-50 flex sm:justify-end">
           <div className="absolute inset-0 bg-ledger-ink/40 dark:bg-black/50 backdrop-blur-[1px]" onClick={() => setIsCreateOpen(false)} />
-          <div className="relative flex h-full w-full flex-col border-l border-ledger-line bg-ledger-surface shadow-lift sm:max-w-md sm:rounded-l-2xl">
+          <div ref={createPanelRef} className="relative flex h-full w-full flex-col border-l border-ledger-line bg-ledger-surface shadow-lift sm:max-w-md sm:rounded-l-2xl">
             <div className="flex items-start justify-between gap-3 border-b border-ledger-line px-5 py-4">
               <div>
                 <h2 className="font-registry font-semibold text-xl text-ledger-ink">Créer une boutique</h2>
@@ -1930,7 +1950,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
       {createdAccess && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="fixed inset-0 bg-ledger-ink/50 dark:bg-black/60 backdrop-blur-[2px]" onClick={() => setCreatedAccess(null)} />
-          <div className="relative my-auto w-full max-w-md overflow-hidden rounded-2xl bg-ledger-surface shadow-lift">
+          <div ref={createdAccessRef} className="relative my-auto w-full max-w-md overflow-hidden rounded-2xl bg-ledger-surface shadow-lift">
             <div className="border-b border-ledger-line px-6 py-5">
               <div className="flex items-center justify-between text-xs font-ledger-mono text-ledger-muted">
                 <span>Acte d'accès</span>
@@ -2041,7 +2061,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
             }}
             className="fixed inset-0 bg-ledger-ink/50 dark:bg-black/60 backdrop-blur-[2px]"
           />
-          <div className="relative my-auto w-full max-w-md overflow-hidden rounded-2xl bg-ledger-surface shadow-lift">
+          <div ref={pdfModalRef} className="relative my-auto w-full max-w-md overflow-hidden rounded-2xl bg-ledger-surface shadow-lift">
             <div className="flex items-start justify-between gap-3 border-b border-ledger-line px-5 py-4">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-md bg-ledger-brass-soft text-ledger-brass border border-ledger-brass/30 flex items-center justify-center shrink-0">
@@ -2123,6 +2143,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-ledger-ink/50 dark:bg-black/60 backdrop-blur-[2px]" onClick={() => setConfirmRequest(null)} />
           <div
+            ref={confirmModalRef}
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="confirm-title"
@@ -2166,6 +2187,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
             onClick={() => { if (!isDeleting) setDeleteTarget(null); }}
           />
           <div
+            ref={deleteModalRef}
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-title"
@@ -2224,6 +2246,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-ledger-ink/50 dark:bg-black/60 backdrop-blur-[2px]" onClick={() => setQuotaTarget(null)} />
           <form
+            ref={quotaModalRef}
             onSubmit={submitQuota}
             className="relative w-full max-w-sm rounded-2xl bg-ledger-surface p-6 shadow-lift"
           >
@@ -2270,6 +2293,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-ledger-ink/50 dark:bg-black/60 backdrop-blur-[2px]" onClick={() => setRenewTarget(null)} />
           <form
+            ref={renewModalRef}
             onSubmit={submitRenew}
             className="relative w-full max-w-sm rounded-2xl bg-ledger-surface p-6 shadow-lift space-y-4"
           >
@@ -2430,7 +2454,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
       {isNotifModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="absolute inset-0 bg-ledger-ink/50 dark:bg-black/60 backdrop-blur-[2px]" onClick={() => setIsNotifModalOpen(false)} />
-          <div className="relative my-auto w-full max-w-lg overflow-hidden rounded-2xl bg-ledger-surface shadow-lift">
+          <div ref={notifModalRef} className="relative my-auto w-full max-w-lg overflow-hidden rounded-2xl bg-ledger-surface shadow-lift">
             <div className="flex items-start justify-between gap-3 border-b border-ledger-line px-5 py-4">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-md bg-ledger-brass-soft text-ledger-brass flex items-center justify-center shrink-0">
