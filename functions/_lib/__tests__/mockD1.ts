@@ -12,6 +12,7 @@ export interface MockD1Options {
   referral_credits?: any[];
   referral_partners?: any[];
   referral_codes?: any[];
+  error_events?: any[];
 }
 
 export function createMockD1(initial: MockD1Options = {}) {
@@ -28,6 +29,7 @@ export function createMockD1(initial: MockD1Options = {}) {
   const referralCredits = [...(initial.referral_credits || [])];
   const referralPartners = [...(initial.referral_partners || [])];
   const referralCodes = [...(initial.referral_codes || [])];
+  const errorEvents = [...(initial.error_events || [])];
 
   function latest(records: any[]): any {
     return [...records].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).pop() || null;
@@ -325,6 +327,15 @@ export function createMockD1(initial: MockD1Options = {}) {
           }
           return referralCredits.find((credit) => credit.referred_store_id === referredId) || null;
         }
+        if (norm.includes('from error_events')) {
+          const since = String(params[0] ?? '');
+          return {
+            total: errorEvents.length,
+            client: errorEvents.filter((item) => item.source === 'client').length,
+            server: errorEvents.filter((item) => item.source === 'server').length,
+            last_24h: errorEvents.filter((item) => String(item.created_at ?? '') >= since).length,
+          };
+        }
         if (norm.includes('from stores where license_key')) {
           const key = params[0];
           return stores.find((s) => s.license_key === key) || null;
@@ -463,6 +474,11 @@ export function createMockD1(initial: MockD1Options = {}) {
           );
           if (groupByCampaign) results.sort((a, b) => (b as any).total - (a as any).total);
           return { results };
+        }
+        if (norm.includes('from error_events')) {
+          return {
+            results: [...errorEvents].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))),
+          };
         }
         if (norm.includes('from stores')) {
           return {
@@ -838,6 +854,17 @@ export function createMockD1(initial: MockD1Options = {}) {
           });
           return { success: true, meta: { changes } };
         }
+        if (norm.includes('insert into error_events')) {
+          const [id, source, message, stack, url, userAgent, storeId, release] = params;
+          errorEvents.push({
+            id, source, message, stack, url,
+            user_agent: userAgent,
+            store_id: storeId,
+            release,
+            created_at: new Date().toISOString(),
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
         if (norm.includes('insert into notifications')) {
           const [id, storeId, title, message, type, linkUrl] = params;
           notifications.push({ id, store_id: storeId, title, message, type, link_url: linkUrl, created_at: new Date().toISOString() });
@@ -867,6 +894,7 @@ export function createMockD1(initial: MockD1Options = {}) {
     referralCredits,
     referralPartners,
     referralCodes,
+    errorEvents,
     prepare(sql: string) {
       return createStatement(sql);
     },

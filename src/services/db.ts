@@ -38,6 +38,23 @@ export interface CreateReferralCodePayload {
   note?: string | null;
 }
 
+export interface AdminErrorEntry {
+  id: string;
+  source: 'client' | 'server';
+  message: string;
+  stack: string | null;
+  url: string | null;
+  user_agent: string | null;
+  store_id: string | null;
+  release: string | null;
+  created_at: string;
+}
+
+export interface AdminErrorSummary {
+  errors: AdminErrorEntry[];
+  totals: { total: number; client: number; server: number; last24h: number };
+}
+
 export interface AdminAnalytics {
   totals: {
     landingOpens: number;
@@ -605,6 +622,29 @@ class DatabaseService {
         return { success: false, error: data.error ?? 'Erreur de chargement des statistiques' };
       }
       return { success: true, analytics: data as AdminAnalytics };
+    } catch {
+      return { success: false, error: 'Erreur réseau' };
+    }
+  }
+
+  async getAdminErrors(): Promise<{ success: boolean; summary?: AdminErrorSummary; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/admin/errors`);
+      const data = await parseJson(res);
+      if (res.status === 401) {
+        this.clearAdminKey();
+        return { success: false, error: data.error ?? 'Session administrateur expirée' };
+      }
+      if (!res.ok) {
+        return { success: false, error: data.error ?? 'Erreur de chargement des erreurs' };
+      }
+      return {
+        success: true,
+        summary: {
+          errors: data.errors ?? [],
+          totals: data.totals ?? { total: 0, client: 0, server: 0, last24h: 0 },
+        },
+      };
     } catch {
       return { success: false, error: 'Erreur réseau' };
     }

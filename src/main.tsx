@@ -1,9 +1,13 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { installErrorReporting } from './utils/errorReporter';
 import { LanguageProvider } from './utils/i18n';
 import { ThemeProvider } from './utils/theme';
 import './index.css';
+
+installErrorReporting();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -17,10 +21,12 @@ container.replaceChildren();
 
 ReactDOM.createRoot(container).render(
   <React.StrictMode>
-    <ThemeProvider>
-      <LanguageProvider>
-        <App />
-      </LanguageProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <LanguageProvider>
+          <App />
+        </LanguageProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   </React.StrictMode>
 );

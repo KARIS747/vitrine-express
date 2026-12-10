@@ -185,6 +185,22 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 CREATE INDEX IF NOT EXISTS idx_analytics_events_event ON analytics_events(event);
 CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at);
 
+-- 4d. Journal des erreurs client et serveur.
+CREATE TABLE IF NOT EXISTS error_events (
+    id TEXT PRIMARY KEY,
+    source TEXT NOT NULL DEFAULT 'client',
+    message TEXT NOT NULL,
+    stack TEXT,
+    url TEXT,
+    user_agent TEXT,
+    store_id TEXT,
+    release TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_error_events_created ON error_events(created_at);
+CREATE INDEX IF NOT EXISTS idx_error_events_source ON error_events(source);
+
 -- 5. Limitation des tentatives de connexion (admin et boutiquiers)
 CREATE TABLE IF NOT EXISTS auth_attempts (
     limiter_key TEXT PRIMARY KEY,          -- Hash de l'IP, de la licence ou de la boutique

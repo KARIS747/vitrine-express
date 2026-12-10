@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Store } from '../types';
-import { dbService, AdminAnalytics, CreatedStoreAccess } from '../services/db';
+import { dbService, AdminAnalytics, AdminErrorSummary, CreatedStoreAccess } from '../services/db';
 import { formatDate, formatFCFA } from '../utils/formatters';
 import { downloadStoreAccessPdf } from '../utils/accessSheet';
 import {
@@ -222,6 +222,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
     recentStores: [],
     daily: [],
   });
+  const [errorSummary, setErrorSummary] = useState<AdminErrorSummary | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -300,10 +301,17 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
     }
   }, []);
 
+  const loadErrors = useCallback(async () => {
+    const result = await dbService.getAdminErrors();
+    if (result.success && result.summary) {
+      setErrorSummary(result.summary);
+    }
+  }, []);
+
   const loadStores = useCallback(async () => {
     setIsLoading(true);
     setError(null);
-    const [result] = await Promise.all([dbService.getAdminStores(), loadAnalytics()]);
+    const [result] = await Promise.all([dbService.getAdminStores(), loadAnalytics(), loadErrors()]);
     if (result.success) {
       setStores(result.stores);
     } else {
@@ -313,7 +321,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
       }
     }
     setIsLoading(false);
-  }, [loadAnalytics]);
+  }, [loadAnalytics, loadErrors]);
 
   useEffect(() => {
     if (isAuthenticated) void loadStores();
@@ -1035,6 +1043,34 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
             )}
           </section>
         </div>
+
+        <section className="ledger-rise mt-4 rounded-2xl bg-ledger-surface p-5 shadow-card">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="font-registry text-lg text-ledger-ink">Erreurs récentes</h2>
+            <span className="text-xs text-ledger-muted">
+              {errorSummary
+                ? `${errorSummary.totals.last24h} sur 24 h · ${errorSummary.totals.total} au total`
+                : '…'}
+            </span>
+          </div>
+          {errorSummary && errorSummary.errors.length > 0 ? (
+            <ul className="mt-3 divide-y divide-ledger-line/70">
+              {errorSummary.errors.slice(0, 6).map((entry) => (
+                <li key={entry.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-xs">
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 font-medium ${entry.source === 'server' ? 'bg-ledger-red-soft text-ledger-red' : 'bg-ledger-brass-soft text-ledger-brass'}`}>
+                    {entry.source === 'server' ? 'serveur' : 'client'}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-ledger-mono text-ledger-ink" title={entry.stack ?? entry.message}>
+                    {entry.message}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-ledger-muted">{entry.created_at}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-ledger-muted">Aucune erreur enregistrée.</p>
+          )}
+        </section>
 
         <div className="mt-4 flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
