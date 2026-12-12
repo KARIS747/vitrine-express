@@ -57,6 +57,9 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [payingPlan, setPayingPlan] = useState<'pro' | 'premium' | null>(null);
+  const [paymentTarget, setPaymentTarget] = useState<'pro' | 'premium' | null>(null);
+  const [paymentEmail, setPaymentEmail] = useState('');
+  const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
 
   const hasPromoDiscount =
     Number(store.referral_discount_eligible) === 1 && Number(store.referral_discount_used) === 0;
@@ -77,23 +80,36 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
 
     if (paymentStatus === 'success') {
       (async () => {
+        setIsConfirmingPayment(true);
         if (txId) {
-          const res = await dbService.getMerchantPaymentStatus(txId);
-          if (res.success && res.transaction?.status === 'paid') {
-            toast.success(language === 'fr' ? 'Paiement confirmé ! Votre abonnement est actif.' : 'Payment confirmed! Your subscription is active.');
-            await onRefresh();
-            return;
+          for (let attempt = 0; attempt < 6; attempt += 1) {
+            const res = await dbService.getMerchantPaymentStatus(txId);
+            if (res.success && res.transaction?.status === 'paid') {
+              setIsConfirmingPayment(false);
+              toast.success(language === 'fr' ? 'Paiement confirmé ! Votre abonnement est actif.' : 'Payment confirmed! Your subscription is active.');
+              await onRefresh();
+              return;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 3000));
           }
         }
+        setIsConfirmingPayment(false);
         toast.info(language === 'fr' ? 'Paiement en cours de confirmation...' : 'Payment confirmation in progress...');
         await onRefresh();
       })();
     }
   }, []);
 
-  const handleOnlinePayment = async (plan: 'pro' | 'premium') => {
+  const handleOnlinePayment = (plan: 'pro' | 'premium') => {
+    setPaymentTarget(plan);
+    setPaymentEmail(store.contact_email ?? '');
+  };
+
+  const startOnlinePayment = async () => {
+    if (!paymentTarget) return;
+    const plan = paymentTarget;
     setPayingPlan(plan);
-    const res = await dbService.initMerchantPayment(plan, 12);
+    const res = await dbService.initMerchantPayment(plan, 12, paymentEmail.trim() || undefined);
     if (res.success && res.checkoutUrl) {
       window.location.href = res.checkoutUrl;
       return;
@@ -583,18 +599,27 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
                     <span>Plan Premium · {formatFCFA(planPrice('premium', hasPromoDiscount))}</span>
                   </button>
                   <a
-                    href={`https://wa.me/237681266058?text=${encodeURIComponent(`Bonjour, je suis la boutique ${store.name} (${store.slug}). J'ai atteint mon quota de ${maxProducts} produits et je souhaite passer au Plan Pro.`)}`}
+                    href={`https://wa.me/237681266058?text=${encodeURIComponent(`Bonjour, je suis la boutique ${store.name} (${store.slug}). J'ai ${maxProducts} produits et je souhaite passer au Plan ${maxProducts < PLANS.pro.maxProducts ? 'Pro' : 'Premium'}. Je préfère finaliser avec un agent : pouvez-vous me dire comment faire un dépôt ?`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
-                    <span>WhatsApp</span>
+                    <span>{language === 'fr' ? 'Finaliser avec un agent' : 'Finish with an agent'}</span>
                   </a>
                 </div>
               </div>
             )}
           </div>
+
+          {isConfirmingPayment && (
+            <div className="flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-xs font-medium text-brand-800">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              {language === 'fr'
+                ? 'Vérification du paiement auprès de GeniusPay...'
+                : 'Verifying payment with GeniusPay...'}
+            </div>
+          )}
 
           {/* In Stock Count */}
           <div className="bg-white rounded-2xl p-5 border border-ink-100 shadow-subtle flex items-center gap-4">
@@ -813,6 +838,80 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
       />
 
       {/* Restock Date Picker Prompt Modal */}
+      {paymentTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-950/60 backdrop-blur-xs"
+          onClick={() => { if (payingPlan === null) setPaymentTarget(null); }}
+        >
+          <div
+            className="bg-white rounded-3xl p-6 max-w-sm w-full border border-ink-100 shadow-elevated"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3 className="font-display font-bold text-lg text-ink-950">
+              {language === 'fr'
+                ? `Payer le Plan ${paymentTarget === 'pro' ? 'Pro' : 'Premium'}`
+                : `Pay for the ${paymentTarget === 'pro' ? 'Pro' : 'Premium'} plan`}
+            </h3>
+            <p className="text-xs text-ink-500 mt-1">
+              {language === 'fr'
+                ? `Montant : ${formatFCFA(planPrice(paymentTarget, hasPromoDiscount))}. Vous serez redirigé vers GeniusPay, notre partenaire de paiement.`
+                : `Amount: ${formatFCFA(planPrice(paymentTarget, hasPromoDiscount))}. You will be redirected to GeniusPay, our payment partner.`}
+            </p>
+
+            <ol className="mt-3 space-y-1.5 text-xs text-ink-600 list-decimal pl-4">
+              {(language === 'fr'
+                ? [
+                    'Choisissez Orange Money ou MTN MoMo (Stripe est proposé par défaut).',
+                    'Renseignez votre email, votre pays et votre numéro de téléphone.',
+                    'Validez le paiement avec le code reçu par SMS.',
+                  ]
+                : [
+                    'Choose Orange Money or MTN MoMo (Stripe is shown by default).',
+                    'Enter your email, country and phone number.',
+                    'Confirm the payment with the code you receive by SMS.',
+                  ]
+              ).map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ol>
+
+            <div className="mt-4">
+              <label htmlFor="payment-email" className="block text-xs font-semibold text-ink-700 mb-1">
+                {language === 'fr' ? 'Email pour le reçu (optionnel)' : 'Receipt email (optional)'}
+              </label>
+              <input
+                id="payment-email"
+                type="email"
+                value={paymentEmail}
+                onChange={(event) => setPaymentEmail(event.target.value)}
+                placeholder="votre@email.com"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 text-sm outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 mt-5">
+              <button
+                type="button"
+                onClick={() => setPaymentTarget(null)}
+                disabled={payingPlan !== null}
+                className="flex-1 min-h-11 rounded-xl border border-ink-200 text-sm font-medium text-ink-700 hover:bg-warm-100 transition-colors disabled:opacity-50"
+              >
+                {language === 'fr' ? 'Annuler' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void startOnlinePayment()}
+                disabled={payingPlan !== null}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-11 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition-colors disabled:opacity-60"
+              >
+                {payingPlan !== null ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
+                {language === 'fr' ? 'Continuer' : 'Continue'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {restockModalProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-950/60 backdrop-blur-xs">
           <div className="bg-white rounded-3xl p-6 max-w-sm w-full border border-ink-100 shadow-elevated">

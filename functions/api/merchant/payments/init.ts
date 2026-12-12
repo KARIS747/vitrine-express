@@ -63,7 +63,12 @@ export const onRequestPost = async (context: { request: Request; env: SecurityEn
       .bind(txId, store.id, plan, months, amount, promoApplied ? 1 : 0, nowIso, nowIso)
       .run();
 
-    const gp = await createGeniusPayPayment({
+    const requestedEmail = String((body as any)?.email ?? "").trim().slice(0, 120);
+  const customerEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)
+    ? requestedEmail
+    : store.contact_email || undefined;
+
+  const gp = await createGeniusPayPayment({
       publicKey,
       secretKey,
       amount,
@@ -71,7 +76,7 @@ export const onRequestPost = async (context: { request: Request; env: SecurityEn
       description: `Abonnement VitrineExpress — Plan ${PLANS[plan].label} (${months} mois) — ${store.name}`,
       customer: {
         name: store.name,
-        email: store.contact_email || undefined,
+        email: customerEmail,
         phone: store.whatsapp_number ? `+${String(store.whatsapp_number).replace(/^\+/, "")}` : undefined,
         country: "CM",
       },
