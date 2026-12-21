@@ -17,8 +17,6 @@ export interface GeniusPayCreatePaymentParams {
   };
   successUrl?: string;
   errorUrl?: string;
-  paymentMethod?: string;
-  mmoProvider?: string;
   metadata?: Record<string, string | number | boolean>;
 }
 
@@ -48,8 +46,6 @@ export async function createGeniusPayPayment(
       customer: params.customer,
       success_url: params.successUrl,
       error_url: params.errorUrl,
-      ...(params.paymentMethod ? { payment_method: params.paymentMethod } : {}),
-      ...(params.mmoProvider ? { mmo_provider: params.mmoProvider } : {}),
       metadata: params.metadata,
     }),
   });

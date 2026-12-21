@@ -63,31 +63,7 @@ export const onRequestPost = async (context: { request: Request; env: SecurityEn
       .bind(txId, store.id, plan, months, amount, promoApplied ? 1 : 0, nowIso, nowIso)
       .run();
 
-    const COUNTRY_ISO2: Record<string, string> = {
-    cameroun: "CM",
-    cameroon: "CM",
-    "côte d'ivoire": "CI",
-    "cote d'ivoire": "CI",
-    senegal: "SN",
-    "sénégal": "SN",
-    benin: "BJ",
-    "bénin": "BJ",
-  };
-  const countryIso2 = COUNTRY_ISO2[String(store.country ?? "").trim().toLowerCase()] ?? "CM";
-  // payment_method n'est fiable que pour les pays listés par GeniusPay (Wave/Orange/MTN
-  // SN, CI, ML, BF). Au Cameroun on transmet seulement mmo_provider : forcer
-  // payment_method route vers le gateway d'un autre pays (OTP et USSD incorrects).
-  const MMO_PROVIDERS: Record<string, Record<string, string>> = {
-    CM: { orange_money: "ORANGE_CMR", mtn_money: "MTN_MOMO_CMR" },
-  };
-  const operator = String(body?.operator ?? "").trim().toLowerCase();
-  const mmoProvider = (MMO_PROVIDERS[countryIso2] ?? {})[operator] ?? "";
-  const requestedPhone = String(body?.phone ?? "").replace(/[^0-9]/g, "").slice(0, 15);
-  const paymentPhone = requestedPhone.length >= 8
-    ? requestedPhone
-    : String(store.whatsapp_number ?? "").replace(/[^0-9]/g, "");
-
-  const requestedEmail = String((body as any)?.email ?? "").trim().slice(0, 120);
+    const requestedEmail = String((body as any)?.email ?? "").trim().slice(0, 120);
   const customerEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)
     ? requestedEmail
     : store.contact_email || undefined;
@@ -101,12 +77,11 @@ export const onRequestPost = async (context: { request: Request; env: SecurityEn
       customer: {
         name: store.name,
         email: customerEmail,
-        phone: paymentPhone ? `+${paymentPhone}` : undefined,
-        country: countryIso2,
+        phone: store.whatsapp_number ? `+${String(store.whatsapp_number).replace(/^\+/, "")}` : undefined,
+        country: "CM",
       },
       successUrl,
       errorUrl,
-      mmoProvider: mmoProvider || undefined,
       metadata: {
         tx_id: txId,
         store_id: store.id,
