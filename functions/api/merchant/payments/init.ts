@@ -63,7 +63,30 @@ export const onRequestPost = async (context: { request: Request; env: SecurityEn
       .bind(txId, store.id, plan, months, amount, promoApplied ? 1 : 0, nowIso, nowIso)
       .run();
 
-    const requestedEmail = String((body as any)?.email ?? "").trim().slice(0, 120);
+    const COUNTRY_ISO2: Record<string, string> = {
+    cameroun: "CM",
+    cameroon: "CM",
+    "côte d'ivoire": "CI",
+    "cote d'ivoire": "CI",
+    senegal: "SN",
+    "sénégal": "SN",
+    benin: "BJ",
+    "bénin": "BJ",
+  };
+  const countryIso2 = COUNTRY_ISO2[String(store.country ?? "").trim().toLowerCase()] ?? "CM";
+  const MMO_OPERATORS: Record<string, Record<string, string>> = {
+    CM: { orange_money: "ORANGE_CMR", mtn_money: "MTN_MOMO_CMR" },
+  };
+  const operator = String(body?.operator ?? "").trim().toLowerCase();
+  const countryOperators = MMO_OPERATORS[countryIso2] ?? {};
+  const paymentMethod = countryOperators[operator] ? operator : "";
+  const mmoProvider = paymentMethod ? countryOperators[paymentMethod] : "";
+  const requestedPhone = String(body?.phone ?? "").replace(/[^0-9]/g, "").slice(0, 15);
+  const paymentPhone = requestedPhone.length >= 8
+    ? requestedPhone
+    : String(store.whatsapp_number ?? "").replace(/[^0-9]/g, "");
+
+  const requestedEmail = String((body as any)?.email ?? "").trim().slice(0, 120);
   const customerEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requestedEmail)
     ? requestedEmail
     : store.contact_email || undefined;
@@ -77,11 +100,13 @@ export const onRequestPost = async (context: { request: Request; env: SecurityEn
       customer: {
         name: store.name,
         email: customerEmail,
-        phone: store.whatsapp_number ? `+${String(store.whatsapp_number).replace(/^\+/, "")}` : undefined,
-        country: "CM",
+        phone: paymentPhone ? `+${paymentPhone}` : undefined,
+        country: countryIso2,
       },
       successUrl,
       errorUrl,
+      paymentMethod: paymentMethod || undefined,
+      mmoProvider: mmoProvider || undefined,
       metadata: {
         tx_id: txId,
         store_id: store.id,

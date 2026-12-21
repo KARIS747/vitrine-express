@@ -163,7 +163,7 @@ describe("Merchant Payments API", () => {
     const req = new Request("https://vitrine-express.pages.dev/api/merchant/payments/init", {
       method: "POST",
       headers: { Cookie: cookie, "Content-Type": "application/json" },
-      body: JSON.stringify({ plan: "pro", months: 12, email: "marchand@example.com" }),
+      body: JSON.stringify({ plan: "pro", months: 12, email: "marchand@example.com", operator: "orange_money", phone: "237699111222" }),
     });
     const res = await initPayment({ request: req, env: baseEnv(db) });
     expect(res.status).toBe(200);
@@ -183,6 +183,9 @@ describe("Merchant Payments API", () => {
     expect(sentBody.success_url).toContain("/merchant?payment=success&tx=");
     expect(sentBody.error_url).toContain("/merchant?payment=error&tx=");
     expect(sentBody.customer.email).toBe("marchand@example.com");
+    expect(sentBody.payment_method).toBe("orange_money");
+    expect(sentBody.mmo_provider).toBe("ORANGE_CMR");
+    expect(sentBody.customer.phone).toBe("+237699111222");
     expect(init.headers.Accept).toBe("application/json");
   });
 

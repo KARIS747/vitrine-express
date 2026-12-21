@@ -1057,7 +1057,7 @@ class DatabaseService {
   async initMerchantPayment(
     plan: 'pro' | 'premium',
     months = 12,
-    email?: string,
+    options: { email?: string; operator?: 'orange_money' | 'mtn_money'; phone?: string } = {},
   ): Promise<{
     success: boolean;
     transactionId?: string;
@@ -1070,7 +1070,13 @@ class DatabaseService {
       const res = await fetch(`${API_BASE}/merchant/payments/init`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan, months, email: email?.trim() || undefined }),
+        body: JSON.stringify({
+          plan,
+          months,
+          email: options.email?.trim() || undefined,
+          operator: options.operator,
+          phone: options.phone?.trim() || undefined,
+        }),
       });
       const data = await parseJson(res);
       if (!res.ok || !data.success || !data.checkoutUrl) {

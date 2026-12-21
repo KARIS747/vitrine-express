@@ -59,10 +59,13 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
   const [payingPlan, setPayingPlan] = useState<'pro' | 'premium' | null>(null);
   const [paymentTarget, setPaymentTarget] = useState<'pro' | 'premium' | null>(null);
   const [paymentEmail, setPaymentEmail] = useState('');
+  const [paymentPhone, setPaymentPhone] = useState('');
+  const [paymentOperator, setPaymentOperator] = useState<'orange_money' | 'mtn_money'>('orange_money');
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
 
   const hasPromoDiscount =
     Number(store.referral_discount_eligible) === 1 && Number(store.referral_discount_used) === 0;
+  const isCameroonStore = !store.country || /cameroun|cameroon/i.test(store.country);
   const trialDaysLeft = store.trial_ends_at
     ? Math.max(0, Math.ceil((new Date(store.trial_ends_at).getTime() - Date.now()) / 86400000))
     : 0;
@@ -106,13 +109,20 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
   const handleOnlinePayment = (plan: 'pro' | 'premium') => {
     setPaymentTarget(plan);
     setPaymentEmail(store.contact_email ?? '');
+    setPaymentPhone(store.whatsapp_number ?? '');
+    setPaymentOperator('orange_money');
   };
 
   const startOnlinePayment = async () => {
     if (!paymentTarget) return;
     const plan = paymentTarget;
     setPayingPlan(plan);
-    const res = await dbService.initMerchantPayment(plan, 12, paymentEmail.trim() || undefined);
+    const directPayment = isCameroonStore;
+    const res = await dbService.initMerchantPayment(plan, 12, {
+      email: paymentEmail.trim() || undefined,
+      operator: directPayment ? paymentOperator : undefined,
+      phone: directPayment ? paymentPhone.replace(/\D/g, '') || undefined : undefined,
+    });
     if (res.success && res.checkoutUrl) {
       window.location.href = res.checkoutUrl;
       return;
@@ -877,24 +887,49 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
                 : `Amount: ${formatFCFA(planPrice(paymentTarget, hasPromoDiscount))}. You will be redirected to GeniusPay, our payment partner.`}
             </p>
 
-            <ol className="mt-3 space-y-1.5 text-xs text-ink-600 list-decimal pl-4">
-              {(language === 'fr'
-                ? [
-                    'Choisissez Orange Money ou MTN MoMo (Stripe est proposé par défaut).',
-                    'Renseignez votre email, votre pays et votre numéro de téléphone.',
-                    'Validez le paiement avec le code reçu par SMS.',
-                  ]
-                : [
-                    'Choose Orange Money or MTN MoMo (Stripe is shown by default).',
-                    'Enter your email, country and phone number.',
-                    'Confirm the payment with the code you receive by SMS.',
-                  ]
-              ).map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ol>
+            {isCameroonStore && (
+              <div className="mt-4">
+                <p className="block text-xs font-semibold text-ink-700 mb-1.5">
+                  {language === 'fr' ? 'Moyen de paiement' : 'Payment method'}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {([
+                    { id: 'orange_money' as const, label: 'Orange Money', active: 'border-orange-500 bg-orange-50 text-orange-700' },
+                    { id: 'mtn_money' as const, label: 'MTN MoMo', active: 'border-yellow-500 bg-yellow-50 text-yellow-800' },
+                  ]).map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => setPaymentOperator(option.id)}
+                      aria-pressed={paymentOperator === option.id}
+                      className={`min-h-10 rounded-xl border text-xs font-semibold transition-colors ${
+                        paymentOperator === option.id
+                          ? option.active
+                          : 'border-ink-200 bg-white text-ink-500 hover:bg-warm-50'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
-            <div className="mt-4">
+            <div className="mt-3">
+              <label htmlFor="payment-phone" className="block text-xs font-semibold text-ink-700 mb-1">
+                {language === 'fr' ? 'Numéro Mobile Money' : 'Mobile Money number'}
+              </label>
+              <input
+                id="payment-phone"
+                type="tel"
+                value={paymentPhone}
+                onChange={(event) => setPaymentPhone(event.target.value)}
+                placeholder="Ex : 237699000000"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 text-sm outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+              />
+            </div>
+
+            <div className="mt-3">
               <label htmlFor="payment-email" className="block text-xs font-semibold text-ink-700 mb-1">
                 {language === 'fr' ? 'Email pour le reçu (optionnel)' : 'Receipt email (optional)'}
               </label>
@@ -907,6 +942,12 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
                 className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 text-sm outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
               />
             </div>
+
+            <p className="mt-3 text-[11px] leading-relaxed text-ink-500">
+              {language === 'fr'
+                ? 'Vous serez redirigé vers la page sécurisée de paiement, puis validerez avec le code reçu par SMS.'
+                : 'You will be redirected to the secure payment page, then confirm with the SMS code.'}
+            </p>
 
             <div className="flex items-center gap-2 mt-5">
               <button
