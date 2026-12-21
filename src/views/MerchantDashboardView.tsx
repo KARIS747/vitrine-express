@@ -58,7 +58,6 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [payingPlan, setPayingPlan] = useState<'pro' | 'premium' | null>(null);
   const [paymentTarget, setPaymentTarget] = useState<'pro' | 'premium' | null>(null);
-  const [paymentEmail, setPaymentEmail] = useState('');
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
 
   const hasPromoDiscount =
@@ -105,14 +104,13 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
 
   const handleOnlinePayment = (plan: 'pro' | 'premium') => {
     setPaymentTarget(plan);
-    setPaymentEmail(store.contact_email ?? '');
   };
 
   const startOnlinePayment = async () => {
     if (!paymentTarget) return;
     const plan = paymentTarget;
     setPayingPlan(plan);
-    const res = await dbService.initMerchantPayment(plan, 12, paymentEmail.trim() || undefined);
+    const res = await dbService.initMerchantPayment(plan, 12);
     if (res.success && res.checkoutUrl) {
       window.location.href = res.checkoutUrl;
       return;
@@ -894,19 +892,21 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
               ))}
             </ol>
 
-            <div className="mt-4">
-              <label htmlFor="payment-email" className="block text-xs font-semibold text-ink-700 mb-1">
-                {language === 'fr' ? 'Email pour le reçu (optionnel)' : 'Receipt email (optional)'}
-              </label>
-              <input
-                id="payment-email"
-                type="email"
-                value={paymentEmail}
-                onChange={(event) => setPaymentEmail(event.target.value)}
-                placeholder="votre@email.com"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 text-sm outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
-              />
-            </div>
+            <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
+              {language === 'fr' ? 'Le paiement en ligne bloque ? ' : 'Online payment stuck? '}
+              <a
+                href={`https://wa.me/237681266058?text=${encodeURIComponent(
+                  language === 'fr'
+                    ? `Bonjour, je suis la boutique ${store.name} (${store.slug}). Je veux payer mon abonnement ${paymentTarget === 'pro' ? 'Pro' : 'Premium'} mais le paiement en ligne ne fonctionne pas.`
+                    : `Hello, I am ${store.name} (${store.slug}). I want to pay for my ${paymentTarget === 'pro' ? 'Pro' : 'Premium'} subscription but online payment is not working.`,
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold underline underline-offset-2"
+              >
+                {language === 'fr' ? 'finalise avec un agent sur WhatsApp' : 'finish with an agent on WhatsApp'}
+              </a>
+            </p>
 
             <div className="flex items-center gap-2 mt-5">
               <button

@@ -182,7 +182,6 @@ describe("Merchant Payments API", () => {
     expect(sentBody.amount).toBe(5000);
     expect(sentBody.success_url).toContain("/merchant?payment=success&tx=");
     expect(sentBody.error_url).toContain("/merchant?payment=error&tx=");
-    expect(sentBody.customer.email).toBe("marchand@example.com");
     expect(init.headers.Accept).toBe("application/json");
   });
 
