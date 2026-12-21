@@ -32,6 +32,7 @@ export interface Store {
   referral_discount_partner_name_snapshot?: string | null;
   referral_discount_granted_at?: string | null;
   referral_discount_used?: number;
+  trial_ends_at?: string | null;
   referral_discount_available?: boolean | number;
   referred_by_name?: string | null;
   referral_code?: string | null;

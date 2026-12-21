@@ -99,6 +99,55 @@ describe('Merchant Auth API: /api/merchant/login, session, logout', () => {
     expect(data.store.slug).toBe('mode-paris');
   });
 
+  it('downgrades to Découverte after the Pro trial instead of locking the store', async () => {
+    const pinHash = await hashPin(PIN, PEPPER);
+    const db = createMockD1({
+      stores: [{
+        id: 'store_trial',
+        slug: 'essai-pro',
+        name: 'Essai Pro',
+        whatsapp_number: '237699000111',
+        pin_code: pinHash,
+        is_active: 1,
+        max_products: 30,
+        trial_ends_at: '2026-01-01T00:00:00.000Z',
+        expires_at: '2030-01-01T00:00:00.000Z',
+      }],
+    });
+    const req = new Request('http://localhost/api/merchant/login', {
+      method: 'POST',
+      body: JSON.stringify({ licenseKey: 'essai-pro', pinCode: PIN }),
+    });
+    const res = await onRequestPost({ request: req, env: { DB: db, PIN_PEPPER: PEPPER } });
+    expect(res.status).toBe(200);
+    const data = await res.json() as any;
+    expect(data.success).toBe(true);
+    expect(data.store.max_products).toBe(8);
+  });
+
+  it('keeps the lockout when a paid licence has expired', async () => {
+    const pinHash = await hashPin(PIN, PEPPER);
+    const db = createMockD1({
+      stores: [{
+        id: 'store_paid',
+        slug: 'payee-expiree',
+        name: 'Payee Expiree',
+        whatsapp_number: '237699000222',
+        pin_code: pinHash,
+        is_active: 1,
+        max_products: 30,
+        trial_ends_at: null,
+        expires_at: '2020-01-01T00:00:00.000Z',
+      }],
+    });
+    const req = new Request('http://localhost/api/merchant/login', {
+      method: 'POST',
+      body: JSON.stringify({ licenseKey: 'payee-expiree', pinCode: PIN }),
+    });
+    const res = await onRequestPost({ request: req, env: { DB: db, PIN_PEPPER: PEPPER } });
+    expect(res.status).toBe(403);
+  });
+
   it('session endpoint returns store when cookie is valid and revokes on logout', async () => {
     const { db, store } = await createFixture();
     // Simulate active session in DB

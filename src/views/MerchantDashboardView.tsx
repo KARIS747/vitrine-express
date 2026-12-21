@@ -63,6 +63,9 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
 
   const hasPromoDiscount =
     Number(store.referral_discount_eligible) === 1 && Number(store.referral_discount_used) === 0;
+  const trialDaysLeft = store.trial_ends_at
+    ? Math.max(0, Math.ceil((new Date(store.trial_ends_at).getTime() - Date.now()) / 86400000))
+    : 0;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -611,6 +614,22 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
               </div>
             )}
           </div>
+
+          {trialDaysLeft > 0 && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+              <Gift className="w-3.5 h-3.5 shrink-0 text-amber-600" />
+              <span className="font-semibold">
+                {language === 'fr'
+                  ? `Essai Pro · ${trialDaysLeft} jour${trialDaysLeft > 1 ? 's' : ''} restant${trialDaysLeft > 1 ? 's' : ''}`
+                  : `Pro trial · ${trialDaysLeft} day${trialDaysLeft > 1 ? 's' : ''} left`}
+              </span>
+              <span className="text-amber-800">
+                {language === 'fr'
+                  ? 'Après l’essai, retour à 8 articles : vos produits restent en ligne et votre boutique reste accessible.'
+                  : 'After the trial, back to 8 items: your products stay online and your store stays accessible.'}
+              </span>
+            </div>
+          )}
 
           {isConfirmingPayment && (
             <div className="flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-xs font-medium text-brand-800">

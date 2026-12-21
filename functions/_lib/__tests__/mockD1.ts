@@ -581,6 +581,9 @@ export function createMockD1(initial: MockD1Options = {}) {
             referral_discount_partner_name_snapshot: hasReferredByCode ? params[17] ?? null : null,
             referral_discount_granted_at: hasReferredByCode ? params[18] ?? null : null,
             referral_discount_used: hasReferredByCode ? Number(params[15]) || 0 : 0,
+            trial_ends_at: norm.includes('trial_ends_at')
+              ? params[hasCountry ? 19 : hasPref ? 18 : 16] ?? null
+              : null,
             referral_code: null,
             is_active: 1,
           };

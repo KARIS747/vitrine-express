@@ -52,6 +52,7 @@ const publicStore = (store: any) => ({
   theme_accent: store.theme_accent,
   max_products: store.max_products,
   expires_at: store.expires_at,
+  trial_ends_at: store.trial_ends_at ?? null,
   is_active: store.is_active,
   created_at: store.created_at,
   updated_at: store.updated_at,

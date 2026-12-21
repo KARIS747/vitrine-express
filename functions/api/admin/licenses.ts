@@ -507,7 +507,7 @@ export const onRequestPatch = async (context: { request: Request; env: Env }) =>
       await db
         .prepare(`
           UPDATE stores
-          SET expires_at = ?, max_products = ?, referral_discount_used = ?, updated_at = CURRENT_TIMESTAMP
+          SET expires_at = ?, max_products = ?, trial_ends_at = NULL, referral_discount_used = ?, updated_at = CURRENT_TIMESTAMP
           WHERE id = ?
         `)
         .bind(newExpiry, planQuota, hasFirstYearReferral ? 1 : Number(store.referral_discount_used) || 0, storeId)

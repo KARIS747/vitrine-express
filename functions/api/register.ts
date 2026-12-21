@@ -20,6 +20,7 @@ import {
 } from "../_lib/security";
 import { publicStore } from "../_lib/store";
 import { recordAnalyticsEvent } from "../_lib/analytics";
+import { trialEndDate, TRIAL_DAYS } from "../_lib/trial";
 import {
   addMonths,
   isPromoCode,
@@ -212,8 +213,12 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
       resolvedSlug = `${baseSlug}-${Math.floor(10 + Math.random() * 90)}`;
     }
 
-    // 5. La boutique démarre sur le quota Découverte jusqu'au règlement de la formule choisie
+    // 5. La boutique démarre sur le quota Découverte jusqu'au règlement de la formule choisie.
+    // La formule gratuite reçoit en plus un essai Pro de 30 jours (quota Pro, sans frais).
     const DISCOVERY_MAX_PRODUCTS = PLANS.decouverte.maxProducts;
+    const isFreeTrial = cleanPlan === "decouverte";
+    const initialMaxProducts = isFreeTrial ? PLANS.pro.maxProducts : DISCOVERY_MAX_PRODUCTS;
+    const trialEndsAt = isFreeTrial ? trialEndDate() : null;
     const storeId = `store_${crypto.randomUUID().slice(0, 8)}`;
     const licenseKey = `LIC-FREE-${resolvedSlug.replace(/[^a-z0-9]/g, "").slice(0, 4).toUpperCase() || "BOUT"}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
     const categoryId = `cat_${crypto.randomUUID().slice(0, 8)}`;
@@ -238,8 +243,8 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
             id, slug, name, whatsapp_number, phone_call, contact_preference, contact_email,
             country, city, quarter, license_key, pin_code, max_products, expires_at,
             referred_by_code_id, referral_discount_eligible, referral_discount_code_snapshot,
-            referral_discount_partner_name_snapshot, referral_discount_granted_at, is_active
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+            referral_discount_partner_name_snapshot, referral_discount_granted_at, trial_ends_at, is_active
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         `).bind(
           storeId,
           resolvedSlug,
@@ -253,13 +258,14 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
           cleanQuarter,
           licenseKey,
           pinHash,
-          DISCOVERY_MAX_PRODUCTS,
+          initialMaxProducts,
           expiresAt,
           referredByCodeId,
           referralEligible,
           referralCodeSnapshot,
           referralPartnerNameSnapshot,
           referralGrantedAt,
+          trialEndsAt,
         ),
         db.prepare(`
           INSERT INTO categories (id, store_id, name, slug, sort_order)
@@ -277,7 +283,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
           cleanName,
           cleanWhatsApp,
           0,
-          DISCOVERY_MAX_PRODUCTS,
+          initialMaxProducts,
           12,
           expiresAt,
           contactNotes,
@@ -309,8 +315,8 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
               id, slug, name, whatsapp_number, phone_call,
               city, quarter, license_key, pin_code, max_products, expires_at,
               referred_by_code_id, referral_discount_eligible, referral_discount_code_snapshot,
-              referral_discount_partner_name_snapshot, referral_discount_granted_at, is_active
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+              referral_discount_partner_name_snapshot, referral_discount_granted_at, trial_ends_at, is_active
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
           `).bind(
             storeId,
             resolvedSlug,
@@ -321,13 +327,14 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
             cleanQuarter,
             licenseKey,
             pinHash,
-            DISCOVERY_MAX_PRODUCTS,
+            initialMaxProducts,
             expiresAt,
             referredByCodeId,
             referralEligible,
             referralCodeSnapshot,
             referralPartnerNameSnapshot,
             referralGrantedAt,
+            trialEndsAt,
           ),
           db.prepare(`
             INSERT INTO categories (id, store_id, name, slug, sort_order)
@@ -345,7 +352,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
             cleanName,
             cleanWhatsApp,
             0,
-            DISCOVERY_MAX_PRODUCTS,
+            initialMaxProducts,
             12,
             expiresAt,
             contactNotes,
@@ -392,7 +399,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
         success: true,
         message:
           cleanPlan === "decouverte"
-            ? `Votre boutique gratuite (${DISCOVERY_MAX_PRODUCTS} produits) a été créée avec succès !`
+            ? `Votre boutique a été créée avec succès ! Essai Pro de ${TRIAL_DAYS} jours activé (${PLANS.pro.maxProducts} produits), puis retour à ${DISCOVERY_MAX_PRODUCTS} produits.`
             : `Votre vitrine a été créée ! Pour activer votre ${planLabel(cleanPlan)} (${PLANS[cleanPlan].maxProducts} articles), finalisez votre règlement (${priceDue} FCFA).`,
         store: {
           ...publicStore(storeCreated),

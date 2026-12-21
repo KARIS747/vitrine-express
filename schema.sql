@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS stores (
     referral_discount_partner_name_snapshot TEXT,
     referral_discount_granted_at TEXT,
     referral_discount_used INTEGER NOT NULL DEFAULT 0,
+    trial_ends_at TEXT,                   -- Essai Pro : fin de la periode d'essai (NULL = aucun)
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (referred_by_store_id) REFERENCES stores(id) ON DELETE SET NULL

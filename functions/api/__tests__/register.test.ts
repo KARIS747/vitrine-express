@@ -105,7 +105,7 @@ describe('Register API: POST /api/register', () => {
     expect(body.error).toContain('non autorisée');
   });
 
-  it('creates store on Plan Découverte (8 products max) with WhatsApp contact and sets session cookie', async () => {
+  it('creates store on Plan Découverte with a 30-day Pro trial and sets session cookie', async () => {
     const db = createMockD1();
     const req = createRequest(basePayload);
     const res = await onRequestPost({ request: req, env: { DB: db, PIN_PEPPER } });
@@ -116,7 +116,10 @@ describe('Register API: POST /api/register', () => {
     expect(body.store).toBeDefined();
     expect(body.store.name).toBe('Boutique Elegance');
     expect(body.store.slug).toBe('boutique-elegance');
-    expect(body.store.max_products).toBe(8);
+    expect(body.store.max_products).toBe(30);
+    const trialEnds = new Date(body.store.trial_ends_at).getTime();
+    expect(trialEnds).toBeGreaterThan(Date.now() + 29 * 86400000);
+    expect(trialEnds).toBeLessThan(Date.now() + 31 * 86400000);
     expect(body.licenseKey).toMatch(/^LIC-FREE-/);
     expect(body.pinCode).toBe('1234');
 

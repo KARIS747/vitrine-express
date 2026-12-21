@@ -187,6 +187,7 @@ export async function applyPaidTransaction(
       `UPDATE stores
        SET max_products = ?,
            expires_at = ?,
+           trial_ends_at = NULL,
            referral_discount_used = CASE WHEN ? = 1 THEN 1 ELSE referral_discount_used END,
            updated_at = ?
        WHERE id = ?`,

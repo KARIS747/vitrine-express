@@ -3,6 +3,8 @@
 // secret serveur (PIN_PEPPER), ce qui reste compatible avec le plan gratuit
 // Cloudflare Workers (pas de PBKDF2 coûteux en CPU).
 
+import { expireTrialIfNeeded } from "./trial";
+
 export interface SecurityEnv {
   DB: any;
   ADMIN_KEY?: string;
@@ -401,7 +403,8 @@ export async function getMerchantSessionStore(
       .bind(session.store_id)
       .first();
 
-    return { store: store ?? undefined, hasCookie: true };
+    const activeStore = store ? await expireTrialIfNeeded(db, store) : store;
+    return { store: activeStore ?? undefined, hasCookie: true };
   } catch {
     return { hasCookie: true };
   }
@@ -546,7 +549,7 @@ export async function authenticateMerchantLogin(
   ]);
 
   const digitsOnly = normalizedIdentifier.replace(/[^0-9]/g, "");
-  const store = await db
+  const fetchedStore = await db
     .prepare(`
       SELECT * FROM stores 
       WHERE LOWER(TRIM(name)) = LOWER(TRIM(?))
@@ -563,6 +566,7 @@ export async function authenticateMerchantLogin(
       digitsOnly.startsWith("237") ? digitsOnly.slice(3) : `237${digitsOnly}`,
     )
     .first();
+  const store = fetchedStore ? await expireTrialIfNeeded(db, fetchedStore) : fetchedStore;
 
   const pinResult = store
     ? await verifyPin(pin, store.pin_code, pepper)
