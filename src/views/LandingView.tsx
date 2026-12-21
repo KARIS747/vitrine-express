@@ -7,6 +7,7 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { formatFCFA } from '../utils/formatters';
 import { PLAN_IDS, PLANS } from '../utils/plans';
 import {
+  Gift,
   Loader2,
   LockKeyhole,
   Mail,
@@ -459,6 +460,12 @@ export const LandingView: React.FC<LandingViewProps> = ({
                     ? t.landing.upToItems.replace('{count}', String(plan.maxProducts))
                     : `${plan.maxProducts} ${t.landing.itemsLabel}`}
                 </p>
+                {planId === 'decouverte' && (
+                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-ledger-green/10 px-2.5 py-1 text-xs font-medium text-ledger-green">
+                    <Gift className="h-3.5 w-3.5" />
+                    {t.landing.trialBadge}
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={onCreateStore}

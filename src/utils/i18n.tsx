@@ -91,6 +91,7 @@ export interface Translations {
     freeLabel: string;
     perYear: string;
     noTimeLimit: string;
+    trialBadge: string;
     upToItems: string;
     createStoreCta: string;
     faqEyebrow: string;
@@ -258,6 +259,7 @@ export const translations: Record<Language, Translations> = {
       freeLabel: 'Gratuit',
       perYear: 'par an',
       noTimeLimit: 'sans limite de temps',
+      trialBadge: '30 jours d’essai Pro offerts',
       upToItems: 'Jusqu’à {count} articles',
       createStoreCta: 'Créer ma vitrine',
       faqEyebrow: 'Questions fréquentes',
@@ -273,7 +275,7 @@ export const translations: Record<Language, Translations> = {
         },
         {
           question: 'Combien coûte l’ouverture d’une boutique ?',
-          answer: 'Le plan Découverte est gratuit jusqu’à {freeQuota} articles. Pro coûte {proPrice} par an et Premium {premiumPrice}.',
+          answer: 'Le plan Découverte est gratuit jusqu’à {freeQuota} articles, avec 30 jours d’essai Pro offerts à l’inscription. Pro coûte {proPrice} par an et Premium {premiumPrice}.',
         },
       ],
       finalCtaTitle: 'Votre vitrine est prête.',
@@ -434,6 +436,7 @@ export const translations: Record<Language, Translations> = {
       freeLabel: 'Free',
       perYear: 'per year',
       noTimeLimit: 'no time limit',
+      trialBadge: '30-day Pro trial included',
       upToItems: 'Up to {count} items',
       createStoreCta: 'Create my storefront',
       faqEyebrow: 'Common questions',
@@ -449,7 +452,7 @@ export const translations: Record<Language, Translations> = {
         },
         {
           question: 'How much does it cost to start?',
-          answer: 'The Découverte plan is free up to {freeQuota} items. Pro costs {proPrice} per year and Premium {premiumPrice}.',
+          answer: 'The Découverte plan is free up to {freeQuota} items, with a 30-day Pro trial at signup. Pro costs {proPrice} per year and Premium {premiumPrice}.',
         },
       ],
       finalCtaTitle: 'Your storefront is ready.',
