@@ -183,7 +183,7 @@ describe("Merchant Payments API", () => {
     expect(sentBody.success_url).toContain("/merchant?payment=success&tx=");
     expect(sentBody.error_url).toContain("/merchant?payment=error&tx=");
     expect(sentBody.customer.email).toBe("marchand@example.com");
-    expect(sentBody.payment_method).toBe("orange_money");
+    expect(sentBody.payment_method).toBeUndefined();
     expect(sentBody.mmo_provider).toBe("ORANGE_CMR");
     expect(sentBody.customer.phone).toBe("+237699111222");
     expect(init.headers.Accept).toBe("application/json");

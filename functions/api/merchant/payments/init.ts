@@ -74,13 +74,14 @@ export const onRequestPost = async (context: { request: Request; env: SecurityEn
     "bénin": "BJ",
   };
   const countryIso2 = COUNTRY_ISO2[String(store.country ?? "").trim().toLowerCase()] ?? "CM";
-  const MMO_OPERATORS: Record<string, Record<string, string>> = {
+  // payment_method n'est fiable que pour les pays listés par GeniusPay (Wave/Orange/MTN
+  // SN, CI, ML, BF). Au Cameroun on transmet seulement mmo_provider : forcer
+  // payment_method route vers le gateway d'un autre pays (OTP et USSD incorrects).
+  const MMO_PROVIDERS: Record<string, Record<string, string>> = {
     CM: { orange_money: "ORANGE_CMR", mtn_money: "MTN_MOMO_CMR" },
   };
   const operator = String(body?.operator ?? "").trim().toLowerCase();
-  const countryOperators = MMO_OPERATORS[countryIso2] ?? {};
-  const paymentMethod = countryOperators[operator] ? operator : "";
-  const mmoProvider = paymentMethod ? countryOperators[paymentMethod] : "";
+  const mmoProvider = (MMO_PROVIDERS[countryIso2] ?? {})[operator] ?? "";
   const requestedPhone = String(body?.phone ?? "").replace(/[^0-9]/g, "").slice(0, 15);
   const paymentPhone = requestedPhone.length >= 8
     ? requestedPhone
@@ -105,7 +106,6 @@ export const onRequestPost = async (context: { request: Request; env: SecurityEn
       },
       successUrl,
       errorUrl,
-      paymentMethod: paymentMethod || undefined,
       mmoProvider: mmoProvider || undefined,
       metadata: {
         tx_id: txId,
