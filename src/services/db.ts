@@ -318,12 +318,12 @@ class DatabaseService {
   //  AUTHENTIFICATION BOUTIQUIER
   // ----------------------------------------------------------
 
-  async loginMerchant(identifier: string, pinCode: string): Promise<{ success: boolean; store?: Store; error?: string }> {
+  async loginMerchant(identifier: string, pinCode: string, rememberDevice = false): Promise<{ success: boolean; store?: Store; error?: string }> {
     try {
       const res = await fetch(`${API_BASE}/merchant/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ licenseKey: identifier, pinCode }),
+        body: JSON.stringify({ licenseKey: identifier, pinCode, rememberDevice }),
       });
       const data = await parseJson(res);
       if (!res.ok || !data.success || !data.store) {

@@ -31,6 +31,7 @@ export const MerchantLoginView: React.FC<MerchantLoginViewProps> = ({
   const [pinCode, setPinCode] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [rememberDevice, setRememberDevice] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -48,7 +49,7 @@ export const MerchantLoginView: React.FC<MerchantLoginViewProps> = ({
 
     setIsSubmitting(true);
     try {
-      const result = await dbService.loginMerchant(identifier.trim(), pinCode.trim());
+      const result = await dbService.loginMerchant(identifier.trim(), pinCode.trim(), rememberDevice);
       if (!result.success || !result.store) {
         setError(result.error ?? t.merchant.loginError);
         toast.error(result.error ?? t.merchant.loginError);
@@ -208,6 +209,16 @@ export const MerchantLoginView: React.FC<MerchantLoginViewProps> = ({
                   {t.merchant.forgotPin}
                 </button>
               </div>
+
+              <label className="flex items-center gap-2.5 text-xs text-ink-600 dark:text-ink-300 select-none cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={rememberDevice}
+                  onChange={(event) => setRememberDevice(event.target.checked)}
+                  className="w-4 h-4 rounded border-ink-300 text-brand-600 focus:ring-brand-600/40 accent-brand-600 cursor-pointer"
+                />
+                {language === 'fr' ? 'Se souvenir de moi sur cet appareil' : 'Remember me on this device'}
+              </label>
 
               {error && (
                 <div className="px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 leading-relaxed">
