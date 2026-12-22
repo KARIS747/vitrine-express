@@ -21,6 +21,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --ledger-ink: 236 241 234;
   --ledger-paper: 14 20 16;
   --ledger-surface: 23 32 26;

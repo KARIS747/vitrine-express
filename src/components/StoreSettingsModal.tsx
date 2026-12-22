@@ -146,38 +146,9 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
   ) => {
     const isLogo = kind === 'logo';
     return (
-      <div>
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold text-ink-800 dark:text-ink-100">{title}</p>
-            <p className="text-[11px] text-ink-400 mt-0.5">{hint}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              disabled={isCompressing === kind}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ink-200 dark:border-ink-700 text-[11px] font-semibold text-ink-700 dark:text-ink-200 hover:bg-warm-100 dark:hover:bg-ink-800 transition-colors disabled:opacity-50 cursor-pointer"
-            >
-              {isCompressing === kind ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Upload className="w-3.5 h-3.5" />
-              )}
-              {value ? 'Remplacer' : 'Choisir'}
-            </button>
-            {value && (
-              <button
-                type="button"
-                onClick={() => setValue('')}
-                className="p-1.5 rounded-lg text-ink-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                title="Supprimer l'image"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold text-ink-800 dark:text-ink-100">{title}</p>
+        <p className="text-xs text-ink-500 dark:text-ink-400 mt-0.5">{hint}</p>
 
         <input
           ref={inputRef}
@@ -190,23 +161,47 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
           }}
         />
 
-        <div
-          className={`mt-2.5 overflow-hidden border border-ink-100 bg-warm-50 dark:bg-ink-950/40 flex items-center justify-center ${
-            isLogo ? 'w-20 h-20 rounded-2xl' : 'w-full aspect-[3/1] rounded-xl'
-          }`}
-        >
-          {value ? (
-            <img
-              src={value}
-              alt={title}
-              className={isLogo ? 'w-full h-full object-cover' : 'w-full h-full object-cover'}
-            />
-          ) : (
-            <div className="flex flex-col items-center gap-1 text-ink-300">
-              <ImageIcon className={isLogo ? 'w-6 h-6' : 'w-7 h-7'} />
-              <span className="text-[10px] font-medium">Aucune image</span>
-            </div>
-          )}
+        <div className={`mt-2.5 flex items-center gap-2 ${isLogo ? 'flex-col items-start' : 'justify-between gap-3'}`}>
+          <div
+            className={`overflow-hidden border border-ink-100 dark:border-ink-800 bg-warm-50 dark:bg-ink-950/40 flex items-center justify-center ${
+              isLogo ? 'w-20 h-20 shrink-0 rounded-2xl' : 'w-24 h-8 shrink-0 rounded-lg'
+            }`}
+          >
+            {value ? (
+              <img src={value} alt={title} className="w-full h-full object-cover" />
+            ) : (
+              <div className="flex flex-col items-center gap-1 text-ink-300 dark:text-ink-500">
+                <ImageIcon className={isLogo ? 'w-6 h-6' : 'w-5 h-5'} />
+                {isLogo && <span className="text-[10px] font-medium">Aucune</span>}
+              </div>
+            )}
+          </div>
+
+          <div className={`flex items-center gap-1.5 ${isLogo ? 'flex-wrap' : ''}`}>
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              disabled={isCompressing === kind}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ink-200 dark:border-ink-600 text-xs font-semibold text-ink-700 dark:text-ink-100 hover:bg-warm-100 dark:hover:bg-ink-800 transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              {isCompressing === kind ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Upload className="w-3.5 h-3.5" />
+              )}
+              {value ? 'Remplacer' : 'Choisir'}
+            </button>
+            {value && (
+              <button
+                type="button"
+                onClick={() => setValue('')}
+                className="p-1.5 rounded-lg text-ink-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                title="Supprimer l'image"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -255,7 +250,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                   Identité visuelle
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-[9rem_1fr] gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-5">
                   {renderImageUpload(
                     'logo',
                     logoUrl,
@@ -275,7 +270,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                         value={name}
                         onChange={(event) => setName(event.target.value)}
                         maxLength={80}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-ink-950 dark:text-ink-100 placeholder:text-ink-400 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                         placeholder="Ex : Kamer Kicks"
                       />
                     </div>
@@ -288,7 +283,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                         value={tagline}
                         onChange={(event) => setTagline(event.target.value)}
                         maxLength={140}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-ink-950 dark:text-ink-100 placeholder:text-ink-400 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                         placeholder="Ex : Sneakers authentiques à Douala"
                       />
                     </div>
@@ -304,10 +299,10 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                     onChange={(event) => setDescription(event.target.value)}
                     maxLength={1200}
                     rows={4}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 resize-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-ink-950 dark:text-ink-100 placeholder:text-ink-400 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 resize-none"
                     placeholder="Présentez votre boutique, vos produits et votre service..."
                   />
-                  <p className="text-[10px] text-ink-400 text-right mt-1">
+                  <p className="text-xs text-ink-500 dark:text-ink-400 text-right mt-1">
                     {description.length}/1200
                   </p>
                 </div>
@@ -341,7 +336,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                       value={whatsappNumber}
                       onChange={(event) => setWhatsappNumber(event.target.value)}
                       maxLength={20}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-ink-950 dark:text-ink-100 placeholder:text-ink-400 text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                       placeholder="237699123456"
                     />
                   </div>
@@ -357,7 +352,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                       value={phoneCall}
                       onChange={(event) => setPhoneCall(event.target.value)}
                       maxLength={20}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-ink-950 dark:text-ink-100 placeholder:text-ink-400 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                       placeholder="+237 6 99 12 34 56"
                     />
                   </div>
@@ -373,7 +368,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                       value={city}
                       onChange={(event) => setCity(event.target.value)}
                       maxLength={80}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-ink-950 dark:text-ink-100 placeholder:text-ink-400 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                       placeholder="Douala"
                     />
                   </div>
@@ -386,7 +381,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                       value={quarter}
                       onChange={(event) => setQuarter(event.target.value)}
                       maxLength={80}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-ink-950 dark:text-ink-100 placeholder:text-ink-400 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                       placeholder="Akwa"
                     />
                   </div>
@@ -401,7 +396,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                     value={addressNotes}
                     onChange={(event) => setAddressNotes(event.target.value)}
                     maxLength={240}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-ink-950 dark:text-ink-100 placeholder:text-ink-400 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                     placeholder="Ex : Immeuble Bali, en face de la pharmacie"
                   />
                 </div>
@@ -434,7 +429,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                         value={themePrimary}
                         onChange={(event) => setThemePrimary(event.target.value)}
                         maxLength={7}
-                        className="flex-1 px-3 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 text-sm font-mono uppercase outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                        className="flex-1 px-3 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-ink-950 dark:text-ink-100 text-sm font-mono uppercase outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                       />
                     </div>
                   </div>
@@ -454,7 +449,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                         value={themeAccent}
                         onChange={(event) => setThemeAccent(event.target.value)}
                         maxLength={7}
-                        className="flex-1 px-3 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 text-sm font-mono uppercase outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                        className="flex-1 px-3 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-ink-950 dark:text-ink-100 text-sm font-mono uppercase outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                       />
                     </div>
                   </div>
@@ -476,7 +471,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
                 </div>
               </section>
 
-              <div className="flex items-center gap-2 text-[11px] text-ink-400 bg-warm-50 dark:bg-ink-950/40 border border-ink-100 rounded-xl px-3 py-2.5">
+              <div className="flex items-center gap-2 text-[11px] text-ink-400 bg-warm-50 dark:bg-ink-950/40 border border-ink-100 dark:border-ink-800 rounded-xl px-3 py-2.5">
                 <Link2 className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   Adresse de la vitrine : <strong>/boutique/{store.slug}</strong> (inchangée)
@@ -495,7 +490,7 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
               <button
                 type="submit"
                 disabled={isSubmitting || isCompressing !== null}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-ink-950 hover:bg-black text-white text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-ink-950 hover:bg-black dark:bg-brand-600 dark:hover:bg-brand-500 text-white text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isSubmitting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
