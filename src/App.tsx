@@ -276,7 +276,7 @@ export const App: React.FC = () => {
     }
 
     if (view === 'storefront') {
-      const slug = activeStore?.slug;
+      const slug = activeStore?.slug ?? merchantData?.store?.slug;
       if (slug) {
         setCurrentView('storefront');
         window.history.pushState({}, '', storePath(slug));
