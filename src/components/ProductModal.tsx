@@ -54,12 +54,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ type: "spring", stiffness: 350, damping: 28 }}
-          className="relative w-full max-w-xl bg-white rounded-3xl shadow-elevated border border-ink-100 overflow-hidden z-10 my-auto"
+          className="relative w-full max-w-xl bg-white dark:bg-ink-900 rounded-3xl shadow-elevated border border-ink-100 dark:border-ink-800 overflow-hidden z-10 my-auto"
         >
           {/* Close Button */}
           <button
             onClick={onClose}
-            className="absolute top-3.5 right-3.5 z-20 p-2 rounded-full bg-white/80 backdrop-blur-md text-ink-700 hover:text-ink-950 hover:bg-white shadow-xs transition-colors cursor-pointer"
+            className="absolute top-3.5 right-3.5 z-20 p-2 rounded-full bg-white/80 dark:bg-ink-800/80 backdrop-blur-md text-ink-700 dark:text-ink-200 hover:text-ink-950 dark:hover:text-white dark:hover:text-white hover:bg-white dark:hover:bg-ink-800 shadow-xs transition-colors cursor-pointer"
             aria-label={t.storefront.close}
           >
             <X className="w-5 h-5" />

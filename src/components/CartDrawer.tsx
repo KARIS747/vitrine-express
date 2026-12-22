@@ -143,7 +143,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       <div className="flex items-center gap-1 bg-white dark:bg-ink-800 border border-ink-200 dark:border-ink-700 rounded-lg p-0.5 shadow-xs shrink-0">
                         <button
                           onClick={() => onUpdateQuantity(item.product.id, -1)}
-                          className="w-6 h-6 flex items-center justify-center text-ink-600 dark:text-ink-300 hover:text-ink-950 dark:hover:text-white rounded cursor-pointer"
+                          className="w-6 h-6 flex items-center justify-center text-ink-600 dark:text-ink-300 hover:text-ink-950 dark:hover:text-white dark:hover:text-white rounded cursor-pointer"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
@@ -152,7 +152,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         </span>
                         <button
                           onClick={() => onUpdateQuantity(item.product.id, 1)}
-                          className="w-6 h-6 flex items-center justify-center text-ink-600 dark:text-ink-300 hover:text-ink-950 dark:hover:text-white rounded cursor-pointer"
+                          className="w-6 h-6 flex items-center justify-center text-ink-600 dark:text-ink-300 hover:text-ink-950 dark:hover:text-white dark:hover:text-white rounded cursor-pointer"
                         >
                           <Plus className="w-3 h-3" />
                         </button>

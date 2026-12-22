@@ -128,18 +128,18 @@ export const MerchantLoginView: React.FC<MerchantLoginViewProps> = ({
         <div className="w-full max-w-md">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-500 hover:text-ink-950 transition-colors mb-6 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-500 hover:text-ink-950 dark:hover:text-white transition-colors mb-6 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             {language === 'fr' ? "Retour à l'accueil" : 'Back to home'}
           </button>
 
-          <div className="bg-white rounded-3xl border border-ink-100 shadow-elevated p-6 sm:p-8">
+          <div className="bg-white dark:bg-ink-900 rounded-3xl border border-ink-100 dark:border-ink-800 shadow-elevated p-6 sm:p-8">
             <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-700 border border-brand-100 flex items-center justify-center mb-5">
               <StoreIcon className="w-6 h-6" />
             </div>
 
-            <h2 className="font-display font-bold text-2xl text-ink-950 tracking-tight">
+            <h2 className="font-display font-bold text-2xl text-ink-950 dark:text-white tracking-tight">
               {language === 'fr' ? 'Espace gérant' : 'Merchant portal'}
             </h2>
             <p className="text-xs text-ink-500 mt-1.5 leading-relaxed">
@@ -163,7 +163,7 @@ export const MerchantLoginView: React.FC<MerchantLoginViewProps> = ({
                     autoCapitalize="characters"
                     autoComplete="username"
                     spellCheck={false}
-                    className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-ink-200 text-sm text-ink-950 font-medium tracking-wide outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/10 transition-all"
+                    className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-sm text-ink-950 dark:text-ink-100 font-medium tracking-wide outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/10 transition-all"
                   />
                 </div>
               </div>
@@ -181,7 +181,7 @@ export const MerchantLoginView: React.FC<MerchantLoginViewProps> = ({
                     placeholder={t.merchant.pinPlaceholder}
                     autoComplete="current-password"
                     inputMode="numeric"
-                    className="w-full pl-10 pr-11 py-3 rounded-xl border border-ink-200 text-sm text-ink-950 font-mono tracking-[0.25em] outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/10 transition-all"
+                    className="w-full pl-10 pr-11 py-3 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-sm text-ink-950 dark:text-ink-100 font-mono tracking-[0.25em] outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/10 transition-all"
                   />
                   <button
                     type="button"
@@ -218,7 +218,7 @@ export const MerchantLoginView: React.FC<MerchantLoginViewProps> = ({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-ink-950 hover:bg-black text-white text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-ink-950 dark:bg-brand-600 hover:bg-black dark:hover:bg-brand-500 text-white text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isSubmitting ? (
                   <>

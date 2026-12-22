@@ -202,7 +202,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             placeholder={t.storefront.searchPlaceholder}
             value={searchQuery}
             onChange={(event) => onSearchChange(event.target.value)}
-            className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-ink-200 text-sm outline-none bg-white focus:border-ink-400"
+            className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 text-sm outline-none bg-white focus:border-ink-400"
           />
           {searchQuery && (
             <button
@@ -218,7 +218,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
         {/* Availability & Sub-filters strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
           <div className="flex items-center gap-2 text-xs text-ink-600">
-            <span className="font-semibold text-ink-950">
+            <span className="font-semibold text-ink-950 dark:text-white">
               {foundLabel}
             </span>
             <span>•</span>
@@ -242,7 +242,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border cursor-pointer ${
                 filterStockOnly
                   ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                  : 'bg-white text-ink-600 border-ink-200 hover:bg-warm-100'
+                  : 'bg-white dark:bg-ink-900 text-ink-600 dark:text-ink-300 border-ink-200 dark:border-ink-700 hover:bg-warm-100 dark:hover:bg-ink-800'
               }`}
             >
               {filterStockOnly && <Check className="w-3.5 h-3.5" />}
@@ -252,7 +252,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             {/* Cart trigger button */}
             <button
               onClick={() => setIsCartOpen(true)}
-              className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-ink-900 border border-ink-200 hover:border-ink-300 hover:bg-warm-100 transition-all cursor-pointer shadow-xs"
+              className="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-ink-900 text-ink-900 dark:text-ink-100 border border-ink-200 dark:border-ink-700 hover:border-ink-300 hover:bg-warm-100 dark:hover:bg-ink-800 transition-all cursor-pointer shadow-xs"
             >
               <ShoppingCart className="w-3.5 h-3.5 store-primary-text" />
               <span>{t.storefront.cart}</span>
@@ -282,7 +282,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           </div>
         ) : (
           /* Clean Empty State */
-          <div className="my-12 p-8 text-center bg-white rounded-3xl border border-ink-100/90 max-w-md mx-auto">
+          <div className="my-12 p-8 text-center bg-white dark:bg-ink-900 rounded-3xl border border-ink-100/90 dark:border-ink-800 max-w-md mx-auto">
             <div className="w-12 h-12 rounded-full bg-warm-100 text-ink-400 flex items-center justify-center mx-auto mb-3">
               <ShoppingBag className="w-6 h-6" />
             </div>
@@ -336,7 +336,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
         >
           <ShoppingCart className="w-5 h-5" />
           <span className="font-display font-bold text-xs">{t.storefront.cart}</span>
-          <span className="bg-white text-ink-950 text-[11px] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
+          <span className="bg-white dark:bg-ink-800 text-ink-950 dark:text-white text-[11px] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
             {totalCartCount}
           </span>
         </button>

@@ -84,7 +84,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
               currentView === 'landing'
                 ? 'bg-ink-900 dark:bg-white text-white dark:text-ink-950'
-                : 'text-ink-600 dark:text-ink-300 hover:text-ink-950 dark:hover:text-white hover:bg-warm-100 dark:hover:bg-ink-800'
+                : 'text-ink-600 dark:text-ink-300 hover:text-ink-950 dark:hover:text-white dark:hover:text-white hover:bg-warm-100 dark:hover:bg-ink-800'
             }`}
           >
             <Home className="w-3.5 h-3.5" />
@@ -112,7 +112,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
                   currentView === 'merchant'
                     ? 'bg-ink-900 dark:bg-white text-white dark:text-ink-950'
-                    : 'text-ink-600 dark:text-ink-300 hover:text-ink-950 dark:hover:text-white hover:bg-warm-100 dark:hover:bg-ink-800'
+                    : 'text-ink-600 dark:text-ink-300 hover:text-ink-950 dark:hover:text-white dark:hover:text-white hover:bg-warm-100 dark:hover:bg-ink-800'
                 }`}
               >
                 <UserRound className="w-3.5 h-3.5" />

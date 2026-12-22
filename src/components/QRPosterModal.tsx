@@ -70,7 +70,7 @@ export const QRPosterModal: React.FC<QRPosterModalProps> = ({
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          className="relative w-full max-w-md bg-white rounded-3xl shadow-elevated border border-ink-100 overflow-hidden z-10 my-auto print:static print:max-w-full print:border-none print:shadow-none"
+          className="relative w-full max-w-md bg-white dark:bg-ink-900 rounded-3xl shadow-elevated border border-ink-100 dark:border-ink-800 overflow-hidden z-10 my-auto print:static print:max-w-full print:border-none print:shadow-none"
         >
           {/* Header Action Bar */}
           <div className="flex items-center justify-between p-4 border-b border-ink-100 bg-warm-50 print:hidden">
@@ -87,7 +87,7 @@ export const QRPosterModal: React.FC<QRPosterModalProps> = ({
               </button>
               <button
                 onClick={onClose}
-                className="p-1.5 rounded-full text-ink-500 hover:text-ink-950 hover:bg-warm-100 cursor-pointer"
+                className="p-1.5 rounded-full text-ink-500 hover:text-ink-950 dark:hover:text-white hover:bg-warm-100 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -111,7 +111,7 @@ export const QRPosterModal: React.FC<QRPosterModalProps> = ({
               )}
             </div>
 
-            <h2 className="font-display font-bold text-2xl text-ink-950 tracking-tight">
+            <h2 className="font-display font-bold text-2xl text-ink-950 dark:text-white tracking-tight">
               {store.name}
             </h2>
 
@@ -156,7 +156,7 @@ export const QRPosterModal: React.FC<QRPosterModalProps> = ({
           <div className="p-4 bg-warm-50 border-t border-ink-100 flex items-center justify-between gap-2 print:hidden">
             <button
               onClick={handleCopyLink}
-              className="flex-1 py-2.5 px-3 rounded-xl border border-ink-200 bg-white hover:bg-warm-100 text-ink-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="flex-1 py-2.5 px-3 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 hover:bg-warm-100 dark:hover:bg-ink-700 text-ink-800 dark:text-ink-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5 text-ink-600" />
               <span>{language === 'fr' ? 'Copier le lien public' : 'Copy public link'}</span>

@@ -25,7 +25,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
       >
         <button
           onClick={onHomeClick}
-          className="inline-flex items-center gap-1 hover:text-ink-950 dark:hover:text-white transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 hover:text-ink-950 dark:hover:text-white dark:hover:text-white transition-colors cursor-pointer"
           title="Retour à l'accueil"
         >
           <Home className="w-3.5 h-3.5" />
@@ -45,7 +45,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
             ) : (
               <button
                 onClick={item.onClick}
-                className="hover:text-ink-950 dark:hover:text-white transition-colors cursor-pointer truncate max-w-[160px]"
+                className="hover:text-ink-950 dark:hover:text-white dark:hover:text-white transition-colors cursor-pointer truncate max-w-[160px]"
               >
                 {item.label}
               </button>

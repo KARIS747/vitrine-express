@@ -170,12 +170,12 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          className="relative w-full max-w-lg bg-white rounded-3xl shadow-elevated border border-ink-100 overflow-hidden z-10 my-auto"
+          className="relative w-full max-w-lg bg-white dark:bg-ink-900 rounded-3xl shadow-elevated border border-ink-100 dark:border-ink-800 overflow-hidden z-10 my-auto"
         >
           {/* Header */}
-          <div className="flex items-center justify-between p-5 border-b border-ink-100 bg-warm-50">
+          <div className="flex items-center justify-between p-5 border-b border-ink-100 bg-warm-50 dark:bg-ink-950/40">
             <div>
-              <h3 className="font-display font-bold text-lg text-ink-950">
+              <h3 className="font-display font-bold text-lg text-ink-950 dark:text-white">
                 Nouveau Produit
               </h3>
               <p className="text-xs text-ink-500 mt-0.5">
@@ -184,7 +184,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-full text-ink-500 hover:text-ink-950 hover:bg-warm-100 transition-colors cursor-pointer"
+              className="p-1.5 rounded-full text-ink-500 hover:text-ink-950 dark:hover:text-white hover:bg-warm-100 dark:hover:bg-ink-800 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -248,7 +248,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
             {/* Name */}
             <div>
-              <label className="block text-xs font-semibold text-ink-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-ink-700 dark:text-ink-200 uppercase tracking-wider mb-1.5">
                 Nom du produit *
               </label>
               <input
@@ -257,7 +257,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 focus:border-brand-600 focus:ring-1 focus:ring-brand-600 text-sm outline-none transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 focus:border-brand-600 focus:ring-1 focus:ring-brand-600 text-sm outline-none transition-all"
               />
             </div>
 
@@ -265,7 +265,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-semibold text-ink-700 uppercase tracking-wider">
+                  <label className="block text-xs font-semibold text-ink-700 dark:text-ink-200 uppercase tracking-wider">
                     Catégorie
                   </label>
                   <button
@@ -300,7 +300,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                   <select
                     value={categoryId}
                     onChange={(e) => setCategoryId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 focus:border-brand-600 focus:ring-1 focus:ring-brand-600 text-sm outline-none bg-white transition-all"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 focus:border-brand-600 focus:ring-1 focus:ring-brand-600 text-sm outline-none bg-white dark:bg-ink-900 dark:text-ink-100 transition-all"
                   >
                     <option value="">(Aucune catégorie)</option>
                     {localCategories.map((c) => (
@@ -311,7 +311,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-ink-700 dark:text-ink-200 uppercase tracking-wider mb-1.5">
                   Prix public (FCFA) *
                 </label>
                 <input
@@ -322,16 +322,16 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                   required
                   min="0"
                   step="500"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 focus:border-brand-600 focus:ring-1 focus:ring-brand-600 text-sm outline-none transition-all font-semibold"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 focus:border-brand-600 focus:ring-1 focus:ring-brand-600 text-sm outline-none transition-all font-semibold"
                 />
               </div>
             </div>
 
             {/* Availability Toggle */}
-            <div className="p-3.5 rounded-xl border border-ink-200 bg-warm-50/50 space-y-3">
+            <div className="p-3.5 rounded-xl border border-ink-200 dark:border-ink-700 bg-warm-50/50 dark:bg-ink-950/40 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-sm font-semibold text-ink-900 block">
+                  <span className="text-sm font-semibold text-ink-900 dark:text-white block">
                     Disponibilité en magasin
                   </span>
                   <span className="text-xs text-ink-500">
@@ -365,7 +365,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                     onChange={(e) => setRestockDate(e.target.value)}
                     required={!isAvailable}
                     min={new Date().toISOString().split('T')[0]}
-                    className="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm outline-none focus:ring-1 focus:ring-amber-500"
+                    className="w-full px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-ink-900 dark:text-ink-100 text-sm outline-none focus:ring-1 focus:ring-amber-500"
                   />
                   <p className="text-[11px] text-amber-700 mt-1">
                     Ce badge apparaîtra sur la vitrine avec la date pour rassurer vos clients.
@@ -376,7 +376,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
             {/* Description */}
             <div>
-              <label className="block text-xs font-semibold text-ink-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-ink-700 dark:text-ink-200 uppercase tracking-wider mb-1.5">
                 Description / Tailles / Couleurs
               </label>
               <textarea
@@ -384,7 +384,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
                 placeholder="Ex: Cuir véritable, pointures 40 à 44 disponibles, livré avec boîte d'origine."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-ink-200 focus:border-brand-600 focus:ring-1 focus:ring-brand-600 text-sm outline-none transition-all"
+                className="w-full px-3.5 py-2 rounded-xl border border-ink-200 dark:border-ink-700 focus:border-brand-600 focus:ring-1 focus:ring-brand-600 text-sm outline-none transition-all"
               />
             </div>
 

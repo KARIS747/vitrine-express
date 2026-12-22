@@ -27,7 +27,7 @@ export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
   const variantClasses = {
     primary: 'store-primary-bg text-white shadow-sm active:opacity-90',
     secondary: 'store-primary-soft border active:opacity-90',
-    outline: 'bg-white text-ink-900 border border-ink-200 hover:bg-warm-100 hover:border-ink-300'
+    outline: 'bg-white dark:bg-ink-900 text-ink-900 dark:text-ink-100 border border-ink-200 dark:border-ink-700 hover:bg-warm-100 dark:hover:bg-ink-800 hover:border-ink-300'
   }[variant];
 
   return (

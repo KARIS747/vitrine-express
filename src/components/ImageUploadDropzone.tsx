@@ -93,7 +93,7 @@ export const ImageUploadDropzone: React.FC<ImageUploadDropzoneProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-ink-900 text-xs font-medium cursor-pointer shadow-sm hover:bg-warm-100 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-ink-800 text-ink-900 dark:text-ink-100 text-xs font-medium cursor-pointer shadow-sm hover:bg-warm-100 transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Changer la photo</span>

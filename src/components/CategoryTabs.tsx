@@ -30,7 +30,7 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = ({
             className={`relative px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-colors duration-150 flex items-center gap-1.5 cursor-pointer select-none ${
               selectedCategoryId === 'all'
                 ? 'text-white'
-                : 'text-ink-600 dark:text-ink-400 hover:text-ink-950 dark:hover:text-white hover:bg-warm-100/80 dark:hover:bg-ink-800/80'
+                : 'text-ink-600 dark:text-ink-400 hover:text-ink-950 dark:hover:text-white dark:hover:text-white hover:bg-warm-100/80 dark:hover:bg-ink-800/80'
             }`}
           >
             {selectedCategoryId === 'all' && (
@@ -56,7 +56,7 @@ export const CategoryTabs: React.FC<CategoryTabsProps> = ({
                 className={`relative px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer select-none ${
                   isSelected
                     ? 'text-white'
-                    : 'text-ink-600 dark:text-ink-400 hover:text-ink-950 dark:hover:text-white hover:bg-warm-100/80 dark:hover:bg-ink-800/80'
+                    : 'text-ink-600 dark:text-ink-400 hover:text-ink-950 dark:hover:text-white dark:hover:text-white hover:bg-warm-100/80 dark:hover:bg-ink-800/80'
                 }`}
               >
                 {isSelected && (

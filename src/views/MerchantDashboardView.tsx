@@ -294,7 +294,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
     <div className="min-h-screen bg-warm-50 py-6 sm:py-8 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Top Header Card */}
-        <div className="bg-white rounded-3xl p-5 sm:p-7 border border-ink-100 shadow-subtle flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div className="bg-white dark:bg-ink-900 rounded-3xl p-5 sm:p-7 border border-ink-100 dark:border-ink-800 shadow-subtle flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl bg-warm-100 border border-ink-100 p-1 shrink-0 overflow-hidden">
               {store.logo_url ? (
@@ -311,7 +311,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-display font-bold text-xl sm:text-2xl text-ink-950">
+                <h1 className="font-display font-bold text-xl sm:text-2xl text-ink-950 dark:text-white">
                   {store.name}
                 </h1>
                 <span className="text-[11px] font-semibold bg-brand-50 text-brand-800 border border-brand-200 px-2 py-0.5 rounded-full">
@@ -329,7 +329,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setIsNotifModalOpen(true)}
-              className="relative px-3 py-2 rounded-xl border border-ink-200 hover:bg-warm-100 text-xs font-semibold text-ink-800 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="relative px-3 py-2 rounded-xl border border-ink-200 dark:border-ink-700 hover:bg-warm-100 dark:hover:bg-ink-800 text-xs font-semibold text-ink-800 dark:text-ink-100 flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Centre de notifications"
             >
               <Bell className="w-3.5 h-3.5 text-brand-700" />
@@ -351,7 +351,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
 
             <button
               onClick={() => setIsCategoryModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl border border-ink-200 hover:bg-warm-100 text-xs font-semibold text-ink-800 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-ink-200 dark:border-ink-700 hover:bg-warm-100 dark:hover:bg-ink-800 text-xs font-semibold text-ink-800 dark:text-ink-100 flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Layers className="w-3.5 h-3.5 text-brand-700" />
               <span>{t.merchant.manageCategoriesBtn}</span>
@@ -359,7 +359,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
 
             <button
               onClick={onPreviewStorefront}
-              className="px-3.5 py-2 rounded-xl border border-ink-200 hover:bg-warm-100 text-xs font-semibold text-ink-800 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-ink-200 dark:border-ink-700 hover:bg-warm-100 dark:hover:bg-ink-800 text-xs font-semibold text-ink-800 dark:text-ink-100 flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>{t.merchant.viewPublicStore}</span>
@@ -367,7 +367,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
 
             <button
               onClick={() => setIsQRModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl border border-ink-200 hover:bg-warm-100 text-xs font-semibold text-ink-800 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-ink-200 dark:border-ink-700 hover:bg-warm-100 dark:hover:bg-ink-800 text-xs font-semibold text-ink-800 dark:text-ink-100 flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <QrCode className="w-3.5 h-3.5 text-brand-700" />
               <span>{t.merchant.printQrBtn}</span>
@@ -375,7 +375,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
 
             <button
               onClick={() => void handleCopyStoreLink()}
-              className="px-3.5 py-2 rounded-xl border border-ink-200 hover:bg-warm-100 text-xs font-semibold text-ink-800 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-ink-200 dark:border-ink-700 hover:bg-warm-100 dark:hover:bg-ink-800 text-xs font-semibold text-ink-800 dark:text-ink-100 flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5 text-emerald-600" />
               <span>{language === 'fr' ? 'Copier lien statut WhatsApp' : 'Copy WhatsApp status link'}</span>
@@ -393,13 +393,13 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
 
         {/* Onboarding Guide — first-time merchant */}
         {showOnboarding && (
-          <div className="bg-white rounded-3xl border border-brand-200 shadow-subtle overflow-hidden">
+          <div className="bg-white dark:bg-ink-900 rounded-3xl border border-brand-200 dark:border-brand-800 shadow-subtle overflow-hidden">
             <div className="flex items-start justify-between px-5 pt-5 pb-4 border-b border-brand-100 bg-brand-50/60">
               <div>
                 <p className="text-[11px] font-bold text-brand-700 uppercase tracking-widest mb-0.5">
                   {language === 'fr' ? 'Guide de démarrage' : 'Getting started'}
                 </p>
-                <h2 className="font-display font-bold text-base sm:text-lg text-ink-950">
+                <h2 className="font-display font-bold text-base sm:text-lg text-ink-950 dark:text-white">
                   {language === 'fr'
                     ? 'Bienvenue dans votre espace gérant'
                     : 'Welcome to your merchant space'}
@@ -426,7 +426,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
                   <span className="w-6 h-6 rounded-full bg-brand-700 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                     1
                   </span>
-                  <span className="font-display font-semibold text-sm text-ink-950">
+                  <span className="font-display font-semibold text-sm text-ink-950 dark:text-white">
                     {language === 'fr' ? 'Créez vos catégories' : 'Create your categories'}
                   </span>
                 </div>
@@ -450,7 +450,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
                   <span className="w-6 h-6 rounded-full bg-ink-800 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                     2
                   </span>
-                  <span className="font-display font-semibold text-sm text-ink-950">
+                  <span className="font-display font-semibold text-sm text-ink-950 dark:text-white">
                     {language === 'fr' ? 'Ajoutez vos articles' : 'Add your items'}
                   </span>
                 </div>
@@ -474,7 +474,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
                   <span className="w-6 h-6 rounded-full bg-ink-300 text-ink-700 text-[11px] font-bold flex items-center justify-center shrink-0">
                     3
                   </span>
-                  <span className="font-display font-semibold text-sm text-ink-950">
+                  <span className="font-display font-semibold text-sm text-ink-950 dark:text-white">
                     {language === 'fr' ? 'Partagez votre vitrine' : 'Share your storefront'}
                   </span>
                 </div>
@@ -502,7 +502,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-ink-100 bg-warm-50/50 flex justify-end">
+            <div className="px-5 py-3 border-t border-ink-100 bg-warm-50/50 dark:bg-ink-950/40 flex justify-end">
               <button
                 onClick={dismissOnboarding}
                 className="text-xs text-ink-400 hover:text-ink-700 font-medium transition-colors cursor-pointer"
@@ -516,7 +516,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
         {/* Quota & Statistics Strip */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Strict 20 Products Quota Gauge */}
-          <div className="bg-white rounded-2xl p-5 border border-ink-100 shadow-subtle flex flex-col justify-between">
+          <div className="bg-white dark:bg-ink-900 rounded-2xl p-5 border border-ink-100 dark:border-ink-800 shadow-subtle flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-ink-400 uppercase tracking-wider">
                 {t.merchant.quotaLabel}
@@ -555,17 +555,17 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
 
             {(isLimitReached || maxProducts < PLANS.premium.maxProducts) && (
               <div className={`mt-3 p-3 rounded-xl border flex flex-col gap-2.5 ${
-                isLimitReached ? 'bg-amber-50/80 border-amber-200' : 'bg-warm-50 border-ink-200'
+                isLimitReached ? 'bg-amber-50/80 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800' : 'bg-warm-50 dark:bg-ink-950/40 border-ink-200 dark:border-ink-700'
               }`}>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <span className={`text-xs font-bold flex items-center gap-1 ${
-                      isLimitReached ? 'text-amber-950' : 'text-ink-900'
+                      isLimitReached ? 'text-amber-950 dark:text-amber-200' : 'text-ink-900 dark:text-white'
                     }`}>
                       <ArrowUpRight className={`w-3.5 h-3.5 ${isLimitReached ? 'text-amber-600' : 'text-brand-600'}`} />
                       {maxProducts < PLANS.pro.maxProducts ? 'Passer au Plan Pro ou Premium' : 'Passer au Plan Premium (Illimité)'}
                     </span>
-                    <span className={`text-[11px] ${isLimitReached ? 'text-amber-800' : 'text-ink-500'}`}>
+                    <span className={`text-[11px] ${isLimitReached ? 'text-amber-800 dark:text-amber-300' : 'text-ink-500 dark:text-ink-400'}`}>
                       Payez en ligne (Orange Money, MTN MoMo) ou via un conseiller :
                     </span>
                   </div>
@@ -639,7 +639,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
           )}
 
           {/* In Stock Count */}
-          <div className="bg-white rounded-2xl p-5 border border-ink-100 shadow-subtle flex items-center gap-4">
+          <div className="bg-white dark:bg-ink-900 rounded-2xl p-5 border border-ink-100 dark:border-ink-800 shadow-subtle flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
               <CheckCircle2 className="w-6 h-6" />
             </div>
@@ -647,7 +647,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
               <span className="text-xs font-semibold text-ink-400 uppercase tracking-wider block">
                 {t.merchant.statusInStock}
               </span>
-              <span className="font-display font-bold text-2xl text-ink-950">
+              <span className="font-display font-bold text-2xl text-ink-950 dark:text-white">
                 {inStockCount}
               </span>
               <span className="text-[11px] text-emerald-700 block mt-0.5">
@@ -659,7 +659,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
           </div>
 
           {/* Arriving / Pending Count */}
-          <div className="bg-white rounded-2xl p-5 border border-ink-100 shadow-subtle flex items-center gap-4">
+          <div className="bg-white dark:bg-ink-900 rounded-2xl p-5 border border-ink-100 dark:border-ink-800 shadow-subtle flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
               <Clock className="w-6 h-6" />
             </div>
@@ -667,7 +667,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
               <span className="text-xs font-semibold text-ink-400 uppercase tracking-wider block">
                 {t.merchant.statusRestocking}
               </span>
-              <span className="font-display font-bold text-2xl text-ink-950">
+              <span className="font-display font-bold text-2xl text-ink-950 dark:text-white">
                 {arrivingCount}
               </span>
               <span className="text-[11px] text-amber-700 block mt-0.5">
@@ -680,11 +680,11 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
         </div>
 
         {/* Product Management Section */}
-        <div className="bg-white rounded-3xl border border-ink-100 shadow-subtle overflow-hidden">
+        <div className="bg-white dark:bg-ink-900 rounded-3xl border border-ink-100 dark:border-ink-800 shadow-subtle overflow-hidden">
           {/* Section Toolbar */}
-          <div className="p-5 border-b border-ink-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-warm-50/50">
+          <div className="p-5 border-b border-ink-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-warm-50/50 dark:bg-ink-950/40">
             <div>
-              <h2 className="font-display font-bold text-lg text-ink-950">
+              <h2 className="font-display font-bold text-lg text-ink-950 dark:text-white">
                 {language === 'fr' ? `Mes Articles (${products.length})` : `My Items (${products.length})`}
               </h2>
               <p className="text-xs text-ink-500 mt-0.5">
@@ -732,7 +732,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
               const isAvailable = Boolean(product.is_available);
 
               return (
-                <div key={product.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-warm-50/40 transition-colors">
+                <div key={product.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-warm-50/40 dark:bg-ink-800/40 transition-colors">
                   {/* Photo & Info */}
                   <div className="flex items-center gap-3.5">
                     <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-warm-100 border border-ink-100 shrink-0 overflow-hidden">
@@ -743,7 +743,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
                       />
                     </div>
                     <div>
-                      <h4 className="font-display font-semibold text-sm sm:text-base text-ink-950">
+                      <h4 className="font-display font-semibold text-sm sm:text-base text-ink-950 dark:text-white">
                         {product.name}
                       </h4>
                       <div className="flex items-center gap-2 mt-1">
@@ -788,7 +788,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
                     {/* Edit button */}
                     <button
                       onClick={() => setEditingProduct(product)}
-                      className="p-2 rounded-xl text-ink-600 hover:text-ink-950 hover:bg-warm-100 transition-colors cursor-pointer border border-ink-200/80"
+                      className="p-2 rounded-xl text-ink-600 hover:text-ink-950 dark:hover:text-white hover:bg-warm-100 transition-colors cursor-pointer border border-ink-200/80"
                       title={t.merchant.editProduct}
                     >
                       <Edit3 className="w-4 h-4" />
@@ -861,10 +861,10 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
           onClick={() => { if (payingPlan === null) setPaymentTarget(null); }}
         >
           <div
-            className="bg-white rounded-3xl p-6 max-w-sm w-full border border-ink-100 shadow-elevated"
+            className="bg-white dark:bg-ink-900 rounded-3xl p-6 max-w-sm w-full border border-ink-100 dark:border-ink-800 shadow-elevated"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3 className="font-display font-bold text-lg text-ink-950">
+            <h3 className="font-display font-bold text-lg text-ink-950 dark:text-white">
               {language === 'fr'
                 ? `Payer le Plan ${paymentTarget === 'pro' ? 'Pro' : 'Premium'}`
                 : `Pay for the ${paymentTarget === 'pro' ? 'Pro' : 'Premium'} plan`}
@@ -913,7 +913,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
                 type="button"
                 onClick={() => setPaymentTarget(null)}
                 disabled={payingPlan !== null}
-                className="flex-1 min-h-11 rounded-xl border border-ink-200 text-sm font-medium text-ink-700 hover:bg-warm-100 transition-colors disabled:opacity-50"
+                className="flex-1 min-h-11 rounded-xl border border-ink-200 dark:border-ink-700 text-sm font-medium text-ink-700 dark:text-ink-200 hover:bg-warm-100 dark:hover:bg-ink-800 transition-colors disabled:opacity-50"
               >
                 {language === 'fr' ? 'Annuler' : 'Cancel'}
               </button>
@@ -933,8 +933,8 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
 
       {restockModalProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-950/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full border border-ink-100 shadow-elevated">
-            <h3 className="font-display font-bold text-lg text-ink-950">
+          <div className="bg-white dark:bg-ink-900 rounded-3xl p-6 max-w-sm w-full border border-ink-100 dark:border-ink-800 shadow-elevated">
+            <h3 className="font-display font-bold text-lg text-ink-950 dark:text-white">
               {language === 'fr' ? 'Date de réapprovisionnement' : 'Restock date'}
             </h3>
             <p className="text-xs text-ink-500 mt-1">

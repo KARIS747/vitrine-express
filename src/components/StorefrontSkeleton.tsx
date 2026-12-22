@@ -12,7 +12,7 @@ export const StorefrontSkeleton: React.FC<StorefrontSkeletonProps> = ({ count = 
 
       {/* Profile info skeleton */}
       <div className="flex items-start gap-4 -mt-12 sm:-mt-16 px-4 mb-8">
-        <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white p-1 shadow-elevated border border-ink-100 shrink-0">
+        <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white dark:bg-ink-900 p-1 shadow-elevated border border-ink-100 dark:border-ink-800 shrink-0">
           <div className="w-full h-full bg-ink-200/60 rounded-xl" />
         </div>
         <div className="flex-1 pt-6 sm:pt-8 space-y-2.5">
@@ -35,7 +35,7 @@ export const StorefrontSkeleton: React.FC<StorefrontSkeletonProps> = ({ count = 
         {Array.from({ length: count }).map((_, index) => (
           <div
             key={index}
-            className="flex flex-col bg-white rounded-2xl border border-ink-100/90 shadow-subtle overflow-hidden"
+            className="flex flex-col bg-white dark:bg-ink-900 rounded-2xl border border-ink-100/90 dark:border-ink-800 shadow-subtle overflow-hidden"
           >
             {/* Image Skeleton */}
             <div className="w-full aspect-[4/3] bg-ink-100/80 relative" />
