@@ -9,7 +9,7 @@ import { CartDrawer } from '../components/CartDrawer';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { CartItem } from '../utils/formatters';
 import { useLanguage } from '../utils/i18n';
-import { Search, ShoppingBag, Check, X, ShoppingCart } from 'lucide-react';
+import { Search, ShoppingBag, Check, X, ShoppingCart, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface StorefrontViewProps {
@@ -19,6 +19,7 @@ interface StorefrontViewProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onGoHome?: () => void;
+  onMerchantLogin?: () => void;
 }
 
 export const StorefrontView: React.FC<StorefrontViewProps> = ({
@@ -28,6 +29,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   searchQuery,
   onSearchChange,
   onGoHome,
+  onMerchantLogin,
 }) => {
   const { t, language } = useLanguage();
   const [selectedCategoryId, setSelectedCategoryId] = useState('all');
@@ -307,6 +309,26 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           </div>
         )}
       </main>
+
+      <footer className="mx-auto mt-10 w-full max-w-6xl px-4 pb-10 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 dark:border-ink-800 pt-5 text-xs text-ink-500 dark:text-ink-400">
+          <span>
+            {language === 'fr'
+              ? `Vous êtes le gérant de ${store.name} ?`
+              : `Are you the owner of ${store.name}?`}
+          </span>
+          {onMerchantLogin && (
+            <button
+              type="button"
+              onClick={onMerchantLogin}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 dark:border-ink-700 px-3 py-1.5 text-xs font-semibold text-ink-700 dark:text-ink-200 transition-colors hover:border-ink-300 hover:bg-warm-100 dark:hover:bg-ink-800 cursor-pointer"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              {language === 'fr' ? 'Se connecter' : 'Sign in'}
+            </button>
+          )}
+        </div>
+      </footer>
 
       {/* Product Detail Modal */}
       <ProductModal

@@ -343,7 +343,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
 
             <button
               onClick={() => setIsSettingsModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-xs font-semibold text-brand-900 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-ink-200 dark:border-ink-700 hover:bg-warm-100 dark:hover:bg-ink-800 text-xs font-semibold text-ink-800 dark:text-ink-100 flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Settings2 className="w-3.5 h-3.5 text-brand-700" />
               <span>{t.merchant.myStoreBtn}</span>

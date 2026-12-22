@@ -541,6 +541,7 @@ export const App: React.FC = () => {
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             onGoHome={() => navigate('landing')}
+            onMerchantLogin={() => navigate('merchant')}
           />
         </Suspense>
       )}
