@@ -4,8 +4,9 @@ import { Store, Product } from '../types';
 import { formatFCFA, buildWhatsAppOrderLink } from '../utils/formatters';
 import { AvailabilityBadge } from './AvailabilityBadge';
 import { WhatsAppButton } from './WhatsAppButton';
-import { Eye, Plus, Check } from 'lucide-react';
+import { Camera, Eye, Plus, Check } from 'lucide-react';
 import { useLanguage } from '../utils/i18n';
+import { productImages } from '../utils/productImages';
 
 interface ProductCardProps {
   product: Product;
@@ -74,6 +75,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             size="sm"
           />
         </div>
+
+        {/* Photo count */}
+        {productImages(product).length > 1 && (
+          <span className="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-md bg-ink-950/70 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+            <Camera className="w-3 h-3" />
+            +{productImages(product).length - 1}
+          </span>
+        )}
 
         {/* Featured Tag */}
         {Boolean(product.is_featured) && (

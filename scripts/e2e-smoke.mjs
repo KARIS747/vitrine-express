@@ -20,6 +20,9 @@ const STORE_WHATSAPP = '237699000001';
 const STORE_PIN = '4321';
 const PRODUCT_NAME = `Produit E2E ${Date.now()}`;
 const IMAGE_PATH = '/tmp/opencode/e2e-product.png';
+const IMAGE_PATH_2 = '/tmp/opencode/e2e-product-2.png';
+const IMAGE_2_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGOUsznBgA0wYRUdtBIA5qoBMm9vzTAAAAAASUVORK5CYII=';
 
 function readDevVars() {
   const file = path.join(ROOT, '.dev.vars');
@@ -40,6 +43,7 @@ function createTestImage() {
   );
   fs.mkdirSync(path.dirname(IMAGE_PATH), { recursive: true });
   fs.writeFileSync(IMAGE_PATH, png);
+  fs.writeFileSync(IMAGE_PATH_2, Buffer.from(IMAGE_2_PNG, 'base64'));
 }
 
 async function waitForServer(timeoutMs = 60000) {
@@ -134,7 +138,7 @@ try {
 
   await step('ajout d’un produit', async () => {
     await page.getByRole('button', { name: /Ajouter un article/i }).first().click();
-    await page.setInputFiles('input[type="file"]', IMAGE_PATH);
+    await page.setInputFiles('input[type="file"]', [IMAGE_PATH, IMAGE_PATH_2]);
     await page.waitForFunction(() => {
       const input = document.querySelector('input[type="file"]');
       return !input || !input.disabled;
@@ -148,6 +152,13 @@ try {
   await step('produit visible sur la vitrine', async () => {
     await page.goto(`${BASE}/boutique/${STORE_SLUG}`, { waitUntil: 'load' });
     await page.getByText(PRODUCT_NAME).first().waitFor({ timeout: 20000 });
+  });
+
+  await step('galerie multi-photos sur la vitrine', async () => {
+    await page.getByText(PRODUCT_NAME).first().click();
+    await page.getByText('1/2').waitFor({ timeout: 10000 });
+    await page.getByRole('button', { name: 'Photo suivante' }).click();
+    await page.getByText('2/2').waitFor({ timeout: 10000 });
   });
 
   await step('connexion admin', async () => {

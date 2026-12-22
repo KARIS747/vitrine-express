@@ -5,6 +5,8 @@ import { dbService } from '../services/db';
 import { compressProductImage, CompressionResult } from '../utils/imageCompression';
 import { X, Upload, Check, Plus, Image as ImageIcon } from 'lucide-react';
 import { ImageUploadDropzone } from './ImageUploadDropzone';
+import { productImages } from '../utils/productImages';
+import { photoLimitFromQuota } from '../utils/plans';
 import { toast } from 'sonner';
 
 interface EditProductModalProps {
@@ -30,7 +32,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
   const [categoryId, setCategoryId] = useState('');
   const [isAvailable, setIsAvailable] = useState(true);
   const [restockDate, setRestockDate] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [compressionInfo, setCompressionInfo] = useState<CompressionResult | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,28 +69,48 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
       setCategoryId(product.category_id || '');
       setIsAvailable(Boolean(product.is_available));
       setRestockDate(product.restock_date || '');
-      setImageUrl(product.image_url);
+      setImageUrls(productImages(product));
       setCompressionInfo(null);
     }
   }, [product]);
 
   if (!isOpen || !product) return null;
 
-  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const maxPhotos = photoLimitFromQuota(store.max_products);
 
-    try {
-      setIsCompressing(true);
-      const result = await compressProductImage(file, 1000, 0.82);
-      setCompressionInfo(result);
-      setImageUrl(result.dataUrl);
-      toast.success(`Photo optimisée : ${result.compressedSizeKB} Ko`);
-    } catch {
-      toast.error("Erreur de compression d'image");
-    } finally {
-      setIsCompressing(false);
+  const handleFilesSelected = async (files: FileList) => {
+    const slots = Math.max(0, maxPhotos - imageUrls.length);
+    const selected = Array.from(files).slice(0, slots);
+    if (files.length > slots) {
+      toast.info(`Votre formule autorise ${maxPhotos} photos par produit.`);
     }
+    if (selected.length === 0) return;
+
+    setIsCompressing(true);
+    let next = [...imageUrls];
+    for (const file of selected) {
+      try {
+        const result = await compressProductImage(file, 1000, 0.82);
+        next = [...next, result.dataUrl];
+        setImageUrls(next);
+        setCompressionInfo(result);
+      } catch {
+        toast.error(`« ${file.name} » n'a pas pu être ajoutée`);
+      }
+    }
+    setIsCompressing(false);
+  };
+
+  const handleRemoveImage = (index: number) => {
+    setImageUrls((current) => current.filter((_, i) => i !== index));
+  };
+
+  const handleMakeCover = (index: number) => {
+    setImageUrls((current) => {
+      const next = [...current];
+      const [selected] = next.splice(index, 1);
+      return [selected, ...next];
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -104,8 +126,8 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
       return;
     }
 
-    if (!imageUrl) {
-      toast.error("Veuillez conserver ou ajouter une photo de l'article");
+    if (imageUrls.length === 0) {
+      toast.error("Veuillez conserver ou ajouter au moins une photo de l'article");
       return;
     }
 
@@ -122,7 +144,8 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
         description: description.trim(),
         price: Math.round(Number(price)),
         category_id: categoryId || null,
-        image_url: imageUrl,
+        image_url: imageUrls[0],
+        images: imageUrls,
         is_available: isAvailable,
         restock_date: isAvailable ? null : restockDate,
       });
@@ -175,11 +198,14 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
           <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto">
             {/* Photo preview & change with animated compression */}
             <ImageUploadDropzone
-              imageUrl={imageUrl}
+              images={imageUrls}
+              maxPhotos={maxPhotos}
               isCompressing={isCompressing}
               compressionInfo={compressionInfo}
-              onFileSelect={handleImageFileChange}
-              label="Photo de l'article"
+              onFilesSelect={(files) => void handleFilesSelected(files)}
+              onRemove={handleRemoveImage}
+              onMakeCover={handleMakeCover}
+              label="Photos de l'article"
             />
 
             {/* Name */}

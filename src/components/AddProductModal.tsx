@@ -5,6 +5,7 @@ import { dbService } from '../services/db';
 import { compressProductImage, CompressionResult } from '../utils/imageCompression';
 import { X, Upload, Check, AlertCircle, Plus, Image as ImageIcon, MessageCircle, CreditCard, Loader2 } from 'lucide-react';
 import { ImageUploadDropzone } from './ImageUploadDropzone';
+import { photoLimitFromQuota } from '../utils/plans';
 import { toast } from 'sonner';
 
 interface AddProductModalProps {
@@ -42,7 +43,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   const [categoryId, setCategoryId] = useState(categories[0]?.id || '');
   const [isAvailable, setIsAvailable] = useState(true);
   const [restockDate, setRestockDate] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [isFeatured, setIsFeatured] = useState(false);
   
   const [compressionInfo, setCompressionInfo] = useState<CompressionResult | null>(null);
@@ -76,22 +77,41 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
   const maxProducts = store.max_products || 20;
   const isLimitReached = currentProductCount >= maxProducts;
+  const maxPhotos = photoLimitFromQuota(store.max_products);
 
-  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      setIsCompressing(true);
-      const result = await compressProductImage(file, 1000, 0.82);
-      setCompressionInfo(result);
-      setImageUrl(result.dataUrl);
-      toast.success(`Photo optimisée : ${result.originalSizeKB} Ko → ${result.compressedSizeKB} Ko`);
-    } catch (err: any) {
-      toast.error("Erreur de compression d'image");
-    } finally {
-      setIsCompressing(false);
+  const handleFilesSelected = async (files: FileList) => {
+    const slots = Math.max(0, maxPhotos - imageUrls.length);
+    const selected = Array.from(files).slice(0, slots);
+    if (files.length > slots) {
+      toast.info(`Votre formule autorise ${maxPhotos} photos par produit.`);
     }
+    if (selected.length === 0) return;
+
+    setIsCompressing(true);
+    let next = [...imageUrls];
+    for (const file of selected) {
+      try {
+        const result = await compressProductImage(file, 1000, 0.82);
+        next = [...next, result.dataUrl];
+        setImageUrls(next);
+        setCompressionInfo(result);
+      } catch {
+        toast.error(`« ${file.name} » n'a pas pu être ajoutée`);
+      }
+    }
+    setIsCompressing(false);
+  };
+
+  const handleRemoveImage = (index: number) => {
+    setImageUrls((current) => current.filter((_, i) => i !== index));
+  };
+
+  const handleMakeCover = (index: number) => {
+    setImageUrls((current) => {
+      const next = [...current];
+      const [selected] = next.splice(index, 1);
+      return [selected, ...next];
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -112,8 +132,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
       return;
     }
 
-    if (!imageUrl) {
-      toast.error('Veuillez ajouter une photo du produit');
+    if (imageUrls.length === 0) {
+      toast.error('Veuillez ajouter au moins une photo du produit');
       return;
     }
 
@@ -129,7 +149,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         description: description.trim(),
         price: Math.round(Number(price)),
         category_id: categoryId || null,
-        image_url: imageUrl,
+        image_url: imageUrls[0],
+        images: imageUrls,
         is_available: isAvailable,
         restock_date: isAvailable ? null : restockDate,
         is_featured: isFeatured,
@@ -143,7 +164,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
         setName('');
         setDescription('');
         setPrice('');
-        setImageUrl('');
+        setImageUrls([]);
         setCompressionInfo(null);
         setIsAvailable(true);
         setRestockDate('');
@@ -239,11 +260,14 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
 
             {/* Product Image Upload with animated live client compression */}
             <ImageUploadDropzone
-              imageUrl={imageUrl}
+              images={imageUrls}
+              maxPhotos={maxPhotos}
               isCompressing={isCompressing}
               compressionInfo={compressionInfo}
-              onFileSelect={handleImageFileChange}
-              label="Photo du produit *"
+              onFilesSelect={(files) => void handleFilesSelected(files)}
+              onRemove={handleRemoveImage}
+              onMakeCover={handleMakeCover}
+              label="Photos du produit *"
             />
 
             {/* Name */}

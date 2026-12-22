@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Product, Store } from '../types';
-import { X, Calendar } from 'lucide-react';
+import { X, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatFCFA, formatDate, buildWhatsAppOrderLink } from '../utils/formatters';
 import { AvailabilityBadge } from './AvailabilityBadge';
 import { WhatsAppButton } from './WhatsAppButton';
 import { useLanguage } from '../utils/i18n';
 import { ShoppingCart, Check } from 'lucide-react';
+import { productImages } from '../utils/productImages';
 
 interface ProductModalProps {
   product: Product | null;
@@ -24,8 +25,30 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   isInCart = false,
 }) => {
   const { language, t } = useLanguage();
+  const images = productImages(product);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const touchX = useRef<number | null>(null);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [product?.id]);
+
+  useEffect(() => {
+    if (images.length < 2) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowRight') setActiveIndex((index) => (index + 1) % images.length);
+      if (event.key === 'ArrowLeft') setActiveIndex((index) => (index - 1 + images.length) % images.length);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [images.length]);
 
   if (!product) return null;
+
+  const safeIndex = Math.min(activeIndex, Math.max(0, images.length - 1));
+  const activeImage = images[safeIndex] ?? product.image_url;
+  const goPrev = () => setActiveIndex((index) => (index - 1 + images.length) % images.length);
+  const goNext = () => setActiveIndex((index) => (index + 1) % images.length);
 
   const isAvailable = Boolean(product.is_available);
   const whatsappUrl = buildWhatsAppOrderLink(
@@ -65,11 +88,23 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             <X className="w-5 h-5" />
           </button>
 
-          {/* Product Image */}
-          <div className="relative w-full aspect-[16/10] bg-warm-100 dark:bg-ink-800 overflow-hidden">
+          {/* Product Image Gallery */}
+          <div
+            className="relative w-full aspect-[16/10] bg-warm-100 dark:bg-ink-800 overflow-hidden group"
+            onTouchStart={(event) => { touchX.current = event.touches[0]?.clientX ?? null; }}
+            onTouchEnd={(event) => {
+              if (touchX.current === null || images.length < 2) return;
+              const delta = (event.changedTouches[0]?.clientX ?? touchX.current) - touchX.current;
+              if (Math.abs(delta) > 40) {
+                if (delta < 0) goNext();
+                else goPrev();
+              }
+              touchX.current = null;
+            }}
+          >
             <img
-              src={product.image_url}
-              alt={product.name}
+              src={activeImage}
+              alt={images.length > 1 ? `${product.name} (photo ${safeIndex + 1} sur ${images.length})` : product.name}
               className="w-full h-full object-cover"
             />
             <div className="absolute top-3 left-3">
@@ -79,7 +114,51 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 size="md"
               />
             </div>
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  aria-label={language === 'en' ? 'Previous photo' : 'Photo précédente'}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-ink-950/50 text-white backdrop-blur-xs transition-colors hover:bg-ink-950/80 cursor-pointer"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  aria-label={language === 'en' ? 'Next photo' : 'Photo suivante'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-ink-950/50 text-white backdrop-blur-xs transition-colors hover:bg-ink-950/80 cursor-pointer"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+                <span className="absolute bottom-3 right-3 rounded-full bg-ink-950/70 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+                  {safeIndex + 1}/{images.length}
+                </span>
+              </>
+            )}
           </div>
+
+          {images.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto px-5 pt-3 pb-0.5">
+              {images.map((url, index) => (
+                <button
+                  key={`${url.slice(0, 32)}-${index}`}
+                  type="button"
+                  onClick={() => setActiveIndex(index)}
+                  aria-label={`${language === 'en' ? 'Photo' : 'Photo'} ${index + 1}`}
+                  aria-pressed={index === safeIndex}
+                  className={`h-12 w-12 shrink-0 overflow-hidden rounded-lg border-2 transition-all cursor-pointer ${
+                    index === safeIndex
+                      ? 'border-brand-600 opacity-100'
+                      : 'border-transparent opacity-60 hover:opacity-100'
+                  }`}
+                >
+                  <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Modal Body */}
           <div className="p-5 sm:p-7 bg-white dark:bg-ink-900 transition-colors">
