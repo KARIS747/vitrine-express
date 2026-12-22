@@ -69,7 +69,8 @@ CREATE TABLE IF NOT EXISTS products (
     name TEXT NOT NULL,
     description TEXT,
     price INTEGER NOT NULL,                -- Prix en FCFA (sans décimales)
-    image_url TEXT NOT NULL,               -- URL de l'image (Cloudflare R2 ou Base64 optimisé)
+    image_url TEXT NOT NULL,               -- URL de l'image de couverture (= images[0])
+    images TEXT,                           -- Galerie JSON (tableau d'URLs), optionnelle
     is_available INTEGER DEFAULT 1,        -- 1 = En stock, 0 = Bientôt disponible
     restock_date TEXT,                     -- Si indisponible: date estimée (ex: '2026-11-05')
     is_featured INTEGER DEFAULT 0,         -- Produit vedette en tête de vitrine

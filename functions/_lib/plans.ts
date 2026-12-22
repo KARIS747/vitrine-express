@@ -4,6 +4,7 @@ export interface PlanDefinition {
   id: PlanId;
   label: string;
   maxProducts: number;
+  maxPhotos: number;
   price: number;
   promoPrice: number;
 }
@@ -15,6 +16,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     id: 'decouverte',
     label: 'Découverte',
     maxProducts: 8,
+    maxPhotos: 4,
     price: 0,
     promoPrice: 0,
   },
@@ -22,6 +24,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     id: 'pro',
     label: 'Pro',
     maxProducts: 30,
+    maxPhotos: 6,
     price: 8000,
     promoPrice: 5000,
   },
@@ -29,6 +32,7 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     id: 'premium',
     label: 'Premium',
     maxProducts: 999,
+    maxPhotos: 10,
     price: 20000,
     promoPrice: 14000,
   },
@@ -65,6 +69,10 @@ export function planLabel(plan: PlanId): string {
 
 export function clampMonths(value: unknown): number {
   return Math.max(1, Math.min(36, Number(value) || 12));
+}
+
+export function photoLimitFromQuota(quota: unknown): number {
+  return PLANS[planFromQuota(quota)].maxPhotos;
 }
 
 export function clampQuota(value: unknown, fallback = PLANS.decouverte.maxProducts): number {

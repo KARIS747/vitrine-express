@@ -97,6 +97,56 @@ describe('Merchant Management API: /api/merchant/products & categories', () => {
     expect(data.product.price).toBe(35000);
   });
 
+  it('stores a photo gallery and keeps the first photo as cover', async () => {
+    const { db, token } = await createFixture(8, 0);
+    const photos = [
+      'data:image/jpeg;base64,photo1',
+      'data:image/jpeg;base64,photo2',
+      'data:image/jpeg;base64,photo3',
+    ];
+    const req = new Request('http://localhost/api/merchant/products', {
+      method: 'POST',
+      headers: { Cookie: `${MERCHANT_SESSION_COOKIE}=${token}` },
+      body: JSON.stringify({ product: { name: 'Sac cuir', price: 15000, images: photos } }),
+    });
+
+    const res = await onRequestPost({ request: req, env: { DB: db, PIN_PEPPER: PEPPER } });
+    expect(res.status).toBe(201);
+    const data = await res.json() as any;
+    expect(data.product.image_url).toBe(photos[0]);
+    expect(JSON.parse(data.product.images)).toEqual(photos);
+  });
+
+  it('rejects more photos than the free plan allows (4)', async () => {
+    const { db, token } = await createFixture(8, 0);
+    const photos = Array.from({ length: 5 }, (_, i) => `data:image/jpeg;base64,p${i}`);
+    const req = new Request('http://localhost/api/merchant/products', {
+      method: 'POST',
+      headers: { Cookie: `${MERCHANT_SESSION_COOKIE}=${token}` },
+      body: JSON.stringify({ product: { name: 'Sac cuir', price: 15000, images: photos } }),
+    });
+
+    const res = await onRequestPost({ request: req, env: { DB: db, PIN_PEPPER: PEPPER } });
+    expect(res.status).toBe(400);
+    const data = await res.json() as any;
+    expect(data.error).toContain('4 photo');
+  });
+
+  it('allows up to 6 photos on a Pro quota (trial included)', async () => {
+    const { db, token } = await createFixture(30, 0);
+    const photos = Array.from({ length: 6 }, (_, i) => `data:image/jpeg;base64,q${i}`);
+    const req = new Request('http://localhost/api/merchant/products', {
+      method: 'POST',
+      headers: { Cookie: `${MERCHANT_SESSION_COOKIE}=${token}` },
+      body: JSON.stringify({ product: { name: 'Sac cuir', price: 15000, images: photos } }),
+    });
+
+    const res = await onRequestPost({ request: req, env: { DB: db, PIN_PEPPER: PEPPER } });
+    expect(res.status).toBe(201);
+    const data = await res.json() as any;
+    expect(JSON.parse(data.product.images)).toHaveLength(6);
+  });
+
   it('blocks product creation when quota (max_products) is exceeded', async () => {
     // 8 out of 8 products reached
     const { db, token } = await createFixture(8, 8);

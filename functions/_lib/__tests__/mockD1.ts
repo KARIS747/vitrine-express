@@ -702,10 +702,11 @@ export function createMockD1(initial: MockD1Options = {}) {
             description: params[4],
             price: params[5],
             image_url: params[6],
-            is_available: params[7],
-            restock_date: params[8],
-            is_featured: params[9],
-            sort_order: params[10],
+            images: params[7] ?? null,
+            is_available: params[8],
+            restock_date: params[9],
+            is_featured: params[10],
+            sort_order: params[11],
           };
           products.push(prodObj);
           return { success: true };

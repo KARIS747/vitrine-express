@@ -7,6 +7,7 @@ import {
   json,
   type SecurityEnv,
 } from "../../_lib/security";
+import { photoLimitFromQuota } from "../../_lib/plans";
 
 type Env = SecurityEnv;
 
@@ -30,11 +31,29 @@ async function categoryBelongsToStore(db: any, categoryId: unknown, storeId: str
   return Boolean(category);
 }
 
+function parseImageList(value: any): string[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 function normalizeProduct(product: any) {
   const name = String(product?.name ?? "").trim().slice(0, 100);
   const description = String(product?.description ?? "").trim().slice(0, 1000);
   const price = Math.round(Number(product?.price));
-  const imageUrl = cleanImageUrl(product?.imageUrl ?? product?.image_url);
+  const legacyCover = cleanImageUrl(product?.imageUrl ?? product?.image_url);
+  const images = [...new Set([
+    ...parseImageList(product?.images).map((url) => cleanImageUrl(url)).filter(Boolean),
+    ...(legacyCover ? [legacyCover] : []),
+  ])] as string[];
+  const imageUrl = images[0] ?? '';
   const isAvailable = product?.isAvailable ?? product?.is_available;
   const restockDate = product?.restockDate ?? product?.restock_date ?? null;
   const isFeatured = product?.isFeatured ?? product?.is_featured;
@@ -46,6 +65,7 @@ function normalizeProduct(product: any) {
     description,
     price,
     imageUrl,
+    images,
     categoryId: categoryId ? String(categoryId) : null,
     isAvailable: Boolean(isAvailable),
     restockDate: isAvailable ? null : (restockDate ? String(restockDate) : null),
@@ -54,11 +74,17 @@ function normalizeProduct(product: any) {
   };
 }
 
-function validateProduct(product: ReturnType<typeof normalizeProduct>): string | null {
+function validateProduct(product: ReturnType<typeof normalizeProduct>, photoLimit: number): string | null {
   if (!product.name) return "Le nom du produit est obligatoire";
   if (isNaN(product.price) || product.price <= 0 || product.price > 50_000_000) return "Prix invalide";
   if (!product.imageUrl) return "La photo du produit est obligatoire";
   if (!imageIsValid(product.imageUrl)) return "Le format ou la taille de l'image est invalide";
+  if (product.images.length > photoLimit) {
+    return `Votre formule autorise ${photoLimit} photo${photoLimit > 1 ? "s" : ""} par produit.`;
+  }
+  for (const url of product.images) {
+    if (!imageIsValid(url)) return "Le format ou la taille d'une des images est invalide";
+  }
   return null;
 }
 
@@ -79,7 +105,8 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
     const store = auth.store;
 
     const product = normalizeProduct(body.product);
-    const validationError = validateProduct(product);
+    const photoLimit = photoLimitFromQuota(store.max_products);
+    const validationError = validateProduct(product, photoLimit);
     if (validationError) return json({ error: validationError }, 400);
 
     if (!(await categoryBelongsToStore(db, product.categoryId, store.id))) {
@@ -108,9 +135,9 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
     await db
       .prepare(`
         INSERT INTO products (
-          id, store_id, category_id, name, description, price, image_url,
+          id, store_id, category_id, name, description, price, image_url, images,
           is_available, restock_date, is_featured, sort_order
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `)
       .bind(
         newId,
@@ -120,6 +147,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
         product.description,
         product.price,
         product.imageUrl,
+        JSON.stringify(product.images),
         product.isAvailable ? 1 : 0,
         product.restockDate,
         product.isFeatured ? 1 : 0,
@@ -138,6 +166,7 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
         description: product.description,
         price: product.price,
         image_url: product.imageUrl,
+        images: JSON.stringify(product.images),
         is_available: product.isAvailable ? 1 : 0,
         restock_date: product.restockDate,
         is_featured: product.isFeatured ? 1 : 0,
@@ -204,7 +233,8 @@ export const onRequestPut = async (context: { request: Request; env: Env }) => {
     }
 
     const normalized = normalizeProduct(product);
-    const validationError = validateProduct(normalized);
+    const photoLimit = photoLimitFromQuota(store.max_products);
+    const validationError = validateProduct(normalized, photoLimit);
     if (validationError) return json({ error: validationError }, 400);
 
     if (!(await categoryBelongsToStore(db, normalized.categoryId, store.id))) {
@@ -214,7 +244,7 @@ export const onRequestPut = async (context: { request: Request; env: Env }) => {
     const result = await db
       .prepare(`
         UPDATE products
-        SET category_id = ?, name = ?, description = ?, price = ?, image_url = ?,
+        SET category_id = ?, name = ?, description = ?, price = ?, image_url = ?, images = ?,
             is_available = ?, restock_date = ?, is_featured = ?, sort_order = ?,
             updated_at = CURRENT_TIMESTAMP
         WHERE id = ? AND store_id = ?
@@ -225,6 +255,7 @@ export const onRequestPut = async (context: { request: Request; env: Env }) => {
         normalized.description,
         normalized.price,
         normalized.imageUrl,
+        JSON.stringify(normalized.images),
         normalized.isAvailable ? 1 : 0,
         normalized.restockDate,
         normalized.isFeatured ? 1 : 0,

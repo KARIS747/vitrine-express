@@ -93,6 +93,7 @@ export interface Product {
   description?: string;
   price: number; // En FCFA
   image_url: string;
+  images?: string | string[] | null; // Galerie JSON (images[0] = couverture)
   is_available: boolean | number;
   restock_date?: string | null; // Format YYYY-MM-DD
   is_featured?: boolean | number;
