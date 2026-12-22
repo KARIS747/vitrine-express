@@ -124,7 +124,7 @@ export const MerchantLoginView: React.FC<MerchantLoginViewProps> = ({
         </div>
       </section>
 
-      <section className="flex items-center justify-center bg-warm-50 px-4 py-10 sm:px-8">
+      <section className="flex items-center justify-center bg-warm-50 dark:bg-ink-950 px-4 py-10 sm:px-8">
         <div className="w-full max-w-md">
           <button
             onClick={onBack}

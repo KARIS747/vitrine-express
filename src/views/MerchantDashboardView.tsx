@@ -291,7 +291,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-warm-50 py-6 sm:py-8 px-4 sm:px-6">
+    <div className="min-h-screen bg-warm-50 dark:bg-ink-950 py-6 sm:py-8 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Top Header Card */}
         <div className="bg-white dark:bg-ink-900 rounded-3xl p-5 sm:p-7 border border-ink-100 dark:border-ink-800 shadow-subtle flex flex-col md:flex-row md:items-center justify-between gap-5">

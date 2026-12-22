@@ -73,7 +73,7 @@ export const QRPosterModal: React.FC<QRPosterModalProps> = ({
           className="relative w-full max-w-md bg-white dark:bg-ink-900 rounded-3xl shadow-elevated border border-ink-100 dark:border-ink-800 overflow-hidden z-10 my-auto print:static print:max-w-full print:border-none print:shadow-none"
         >
           {/* Header Action Bar */}
-          <div className="flex items-center justify-between p-4 border-b border-ink-100 bg-warm-50 print:hidden">
+          <div className="flex items-center justify-between p-4 border-b border-ink-100 dark:border-ink-800 bg-warm-50 dark:bg-ink-950/40 print:hidden">
             <span className="text-xs font-bold text-ink-900 uppercase tracking-wider">
               {t.storefront.qrModalTitle}
             </span>
@@ -121,7 +121,7 @@ export const QRPosterModal: React.FC<QRPosterModalProps> = ({
             </div>
 
             {/* QR Code Container */}
-            <div className="my-6 p-4 rounded-3xl bg-warm-50 border-2 border-dashed border-ink-200/90 flex flex-col items-center">
+            <div className="my-6 p-4 rounded-3xl bg-warm-50 dark:bg-ink-950/40 border-2 border-dashed border-ink-200/90 dark:border-ink-700 flex flex-col items-center">
               <div className="w-[224px] h-[224px] p-3 bg-white rounded-2xl shadow-subtle border border-ink-100 flex items-center justify-center">
                 {qrImageUrl ? (
                   <img
@@ -153,7 +153,7 @@ export const QRPosterModal: React.FC<QRPosterModalProps> = ({
           </div>
 
           {/* Action Row (hidden during print) */}
-          <div className="p-4 bg-warm-50 border-t border-ink-100 flex items-center justify-between gap-2 print:hidden">
+          <div className="p-4 bg-warm-50 dark:bg-ink-950/40 border-t border-ink-100 dark:border-ink-800 flex items-center justify-between gap-2 print:hidden">
             <button
               onClick={handleCopyLink}
               className="flex-1 py-2.5 px-3 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 hover:bg-warm-100 dark:hover:bg-ink-700 text-ink-800 dark:text-ink-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
