@@ -19,12 +19,14 @@
     "test:e2e": "npm run build && node scripts/e2e-smoke.mjs"
   },
   "dependencies": {
+    "@posthog/react": "^1.11.3",
     "clsx": "^2.1.1",
     "framer-motion": "^11.18.2",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "jsqr": "^1.4.0",
     "lucide-react": "^0.474.0",
+    "posthog-js": "^1.467.3",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

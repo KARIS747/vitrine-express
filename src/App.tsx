@@ -27,6 +27,7 @@ import { updatePageSeo } from './utils/seo';
 import { trackEvent } from './utils/analytics';
 import { Toaster, toast } from 'sonner';
 import { AlertCircle, Home, RefreshCw, Store as StoreIcon, WifiOff } from 'lucide-react';
+import posthog from 'posthog-js';
 
 interface StoreData {
   store: Store;
@@ -404,6 +405,12 @@ export const App: React.FC = () => {
       return;
     }
 
+    if (import.meta.env.VITE_POSTHOG_PROJECT_TOKEN) {
+      posthog.identify(data.store.id, {
+        store_name: data.store.name,
+        city: data.store.city,
+      });
+    }
     setMerchantSession(dbService.getMerchantSession());
     setMerchantData(data);
     setActiveStore(data.store);
@@ -415,6 +422,7 @@ export const App: React.FC = () => {
   };
 
   const handleMerchantLogout = () => {
+    if (import.meta.env.VITE_POSTHOG_PROJECT_TOKEN) posthog.reset();
     dbService.logoutMerchant();
     setMerchantSession(null);
     setMerchantData(null);
