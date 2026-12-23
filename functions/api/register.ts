@@ -3,6 +3,7 @@
 // Crée la boutique, la licence gratuite à 0 FCFA et ouvre immédiatement la session marchand.
 
 import {
+  authenticateMerchantLogin,
   clientIp,
   createSession,
   hashPin,
@@ -178,22 +179,59 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
       .bind(cleanName)
       .first();
 
-    if (existingWithName) {
-      return json({
-        error: `Le nom « ${cleanName} » est déjà utilisé par une autre boutique. Choisissez un nom distinct (ex: ${cleanName} Douala ou ${cleanName} Akwa).`,
-      }, 409);
-    }
-
     // 4. Vérifier si ce numéro WhatsApp possède déjà une boutique
     const existingWithPhone = await db
       .prepare(`SELECT id FROM stores WHERE whatsapp_number = ?`)
       .bind(cleanWhatsApp)
       .first();
 
-    if (existingWithPhone) {
-      return json({
-        error: "Une boutique est déjà associée à ce numéro WhatsApp. Connectez-vous à votre espace commerçant avec votre PIN.",
-      }, 409);
+    // Une boutique existe déjà (nom ou numéro) : si le PIN saisi est le bon, on
+    // reprend la session au lieu de bloquer (cas fréquent : rechargement pendant
+    // le paiement). Sinon on renvoie un conflit explicite.
+    if (existingWithName || existingWithPhone) {
+      const identifier = existingWithPhone ? cleanWhatsApp : cleanName;
+      const auth = await authenticateMerchantLogin(db, context.request, identifier, cleanPin, pepper);
+      if (auth.response?.status === 429) return auth.response;
+      if (auth.response || !auth.store) {
+        return json(
+          existingWithPhone
+            ? {
+                error: "Une boutique est déjà associée à ce numéro WhatsApp. Connectez-vous à votre espace commerçant avec votre PIN.",
+                code: "store_exists",
+              }
+            : {
+                error: `Le nom « ${cleanName} » est déjà utilisé par une autre boutique. Connectez-vous à votre espace marchand avec votre PIN ou choisissez un nom distinct.`,
+                code: "store_exists",
+              },
+          409,
+        );
+      }
+
+      const resumedStore = auth.store;
+      const { token: resumedToken } = await createSession(
+        db,
+        "merchant",
+        resumedStore.id,
+        context.request,
+        SESSION_TTLS.merchantRemember,
+      );
+      return json(
+        {
+          success: true,
+          resumed: true,
+          message: "Vous avez déjà une boutique : vous avez été reconnecté à votre espace.",
+          store: publicStore(resumedStore),
+        },
+        200,
+        {
+          "Set-Cookie": sessionCookie(
+            context.request,
+            MERCHANT_SESSION_COOKIE,
+            resumedToken,
+            SESSION_TTLS.merchantRemember,
+          ),
+        },
+      );
     }
 
     // 4. Génération d'un slug unique

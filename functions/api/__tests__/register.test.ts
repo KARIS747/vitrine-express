@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { onRequestGet, onRequestPost } from '../register';
 import { createMockD1 } from '../../_lib/__tests__/mockD1';
+import { hashPin } from '../../_lib/security';
 
 describe('Register API: POST /api/register', () => {
   const PIN_PEPPER = 'secret-pepper-2026';
@@ -180,6 +181,31 @@ describe('Register API: POST /api/register', () => {
     expect(res.status).toBe(409);
     const body = await res.json();
     expect(body.error).toContain('déjà utilisé par une autre boutique');
+  });
+
+  it('resumes the existing store session when the PIN matches (reload during signup)', async () => {
+    const existingStore = {
+      id: 'store_existing',
+      name: basePayload.storeName,
+      slug: 'boutique-elegance',
+      whatsapp_number: basePayload.whatsappNumber,
+      license_key: 'LIC-EXIST-1',
+      pin_code: await hashPin(basePayload.pinCode, PIN_PEPPER),
+      is_active: 1,
+      max_products: 8,
+      expires_at: '2030-01-01T00:00:00.000Z',
+    };
+    const db = createMockD1({ stores: [existingStore] });
+    const req = createRequest(basePayload);
+    const res = await onRequestPost({ request: req, env: { DB: db, PIN_PEPPER } });
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.resumed).toBe(true);
+    expect(body.store.slug).toBe('boutique-elegance');
+    expect(res.headers.get('Set-Cookie')).toContain('ve_session=');
+    // Aucune nouvelle boutique créée
+    expect(db.stores).toHaveLength(1);
   });
 
   it('creates store on Plan Pro with valid promo code VIP237 reducing price to 5000 FCFA', async () => {

@@ -100,6 +100,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
 
   // UI State
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [storeExistsNotice, setStoreExistsNotice] = useState(false);
   const [createdStore, setCreatedStore] = useState<Store | null>(null);
   const [createdPin, setCreatedPin] = useState('');
   const [isCopied, setIsCopied] = useState(false);
@@ -298,7 +299,14 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
       });
 
       if (!res.success || !res.store) {
+        if (res.code === 'store_exists') setStoreExistsNotice(true);
         toast.error(res.error || 'Erreur lors de la création de la boutique.');
+        return;
+      }
+
+      if (res.resumed) {
+        toast.success('Vous avez déjà une boutique : reconnecté à votre espace.');
+        onSuccess(res.store);
         return;
       }
 
@@ -655,6 +663,21 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
         {/* ==================================================== */}
         <div className="bg-white dark:bg-ink-900 rounded-3xl border border-ink-100 dark:border-ink-800 shadow-elevated p-6 sm:p-8">
           <form onSubmit={handleSubmit} className="space-y-5">
+            {storeExistsNotice && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                <p className="font-semibold">Cette boutique existe déjà.</p>
+                <p className="mt-0.5 leading-relaxed">
+                  Si c'est la vôtre (par exemple après un rechargement pendant le paiement), connectez-vous avec votre code PIN : votre boutique et vos accès sont conservés.
+                </p>
+                <button
+                  type="button"
+                  onClick={onNavigateToLogin}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white transition-colors hover:bg-amber-700 cursor-pointer"
+                >
+                  Aller à la connexion
+                </button>
+              </div>
+            )}
             {currentStep === 1 && (
             <div>
               <div className="flex items-center justify-between mb-1.5">

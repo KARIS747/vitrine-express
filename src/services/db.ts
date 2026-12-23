@@ -364,6 +364,8 @@ class DatabaseService {
     promoApplied?: boolean;
     priceDue?: number;
     message?: string;
+    resumed?: boolean;
+    code?: string;
     error?: string;
   }> {
     try {
@@ -377,6 +379,7 @@ class DatabaseService {
         return {
           success: false,
           error: data.error ?? 'Erreur lors de la création de la boutique',
+          code: data.code,
         };
       }
 
@@ -392,6 +395,7 @@ class DatabaseService {
         promoApplied: data.promoApplied,
         priceDue: data.priceDue,
         message: data.message,
+        resumed: Boolean(data.resumed),
       };
     } catch {
       return { success: false, error: 'Erreur réseau lors de la création de la boutique' };
