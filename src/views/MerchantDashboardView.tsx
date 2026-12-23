@@ -58,10 +58,14 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [payingPlan, setPayingPlan] = useState<'pro' | 'premium' | null>(null);
   const [paymentTarget, setPaymentTarget] = useState<'pro' | 'premium' | null>(null);
+  const [paymentPhone, setPaymentPhone] = useState('');
+  const [paymentOperator, setPaymentOperator] = useState<'orange_money' | 'mtn_money'>('mtn_money');
+  const [paymentEmail, setPaymentEmail] = useState('');
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
 
   const hasPromoDiscount =
     Number(store.referral_discount_eligible) === 1 && Number(store.referral_discount_used) === 0;
+  const isCameroonStore = !store.country || /cameroun|cameroon/i.test(store.country);
   const trialDaysLeft = store.trial_ends_at
     ? Math.max(0, Math.ceil((new Date(store.trial_ends_at).getTime() - Date.now()) / 86400000))
     : 0;
@@ -104,13 +108,20 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
 
   const handleOnlinePayment = (plan: 'pro' | 'premium') => {
     setPaymentTarget(plan);
+    setPaymentPhone(store.whatsapp_number ?? '');
+    setPaymentOperator('mtn_money');
+    setPaymentEmail(store.contact_email ?? '');
   };
 
   const startOnlinePayment = async () => {
     if (!paymentTarget) return;
     const plan = paymentTarget;
     setPayingPlan(plan);
-    const res = await dbService.initMerchantPayment(plan, 12);
+    const res = await dbService.initMerchantPayment(plan, 12, {
+      email: paymentEmail.trim() || undefined,
+      operator: isCameroonStore ? paymentOperator : undefined,
+      phone: isCameroonStore ? paymentPhone.replace(/\D/g, '') || undefined : undefined,
+    });
     if (res.success && res.checkoutUrl) {
       window.location.href = res.checkoutUrl;
       return;
@@ -875,17 +886,81 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
                 : `Amount: ${formatFCFA(planPrice(paymentTarget, hasPromoDiscount))}. You will be redirected to GeniusPay, our payment partner.`}
             </p>
 
-            <ol className="mt-3 space-y-1.5 text-xs text-ink-600 list-decimal pl-4">
+            {isCameroonStore && (
+              <div className="mt-4">
+                <p className="block text-xs font-semibold text-ink-700 dark:text-ink-200 mb-1.5">
+                  {language === 'fr' ? 'Moyen de paiement' : 'Payment method'}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {([
+                    { id: 'orange_money' as const, label: 'Orange Money', active: 'border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-700' },
+                    { id: 'mtn_money' as const, label: 'MTN MoMo', active: 'border-yellow-500 bg-yellow-50 text-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-300 dark:border-yellow-700' },
+                  ]).map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => setPaymentOperator(option.id)}
+                      aria-pressed={paymentOperator === option.id}
+                      className={`min-h-10 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                        paymentOperator === option.id
+                          ? option.active
+                          : 'border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-900 text-ink-500 dark:text-ink-300 hover:bg-warm-50 dark:hover:bg-ink-800'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                {paymentOperator === 'orange_money' && (
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-amber-700 dark:text-amber-400">
+                    {language === 'fr'
+                      ? 'Orange Money peut demander un code OTP. Si ça bloque, choisissez MTN MoMo ou finalisez avec un agent.'
+                      : 'Orange Money may ask for an OTP code. If it blocks, choose MTN MoMo or finish with an agent.'}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="payment-phone" className="block text-xs font-semibold text-ink-700 dark:text-ink-200 mb-1">
+                  {language === 'fr' ? 'Numéro Mobile Money' : 'Mobile Money number'}
+                </label>
+                <input
+                  id="payment-phone"
+                  type="tel"
+                  value={paymentPhone}
+                  onChange={(event) => setPaymentPhone(event.target.value)}
+                  placeholder="Ex : 237699000000"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-ink-950 dark:text-ink-100 text-sm outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+                />
+              </div>
+              <div>
+                <label htmlFor="payment-email" className="block text-xs font-semibold text-ink-700 dark:text-ink-200 mb-1">
+                  {language === 'fr' ? 'Email (optionnel)' : 'Email (optional)'}
+                </label>
+                <input
+                  id="payment-email"
+                  type="email"
+                  value={paymentEmail}
+                  onChange={(event) => setPaymentEmail(event.target.value)}
+                  placeholder="votre@email.com"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-800 text-ink-950 dark:text-ink-100 text-sm outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+                />
+              </div>
+            </div>
+
+            <ol className="mt-3 space-y-1.5 text-xs text-ink-600 dark:text-ink-300 list-decimal pl-4">
               {(language === 'fr'
                 ? [
                     'Choisissez Orange Money ou MTN MoMo (Stripe est proposé par défaut).',
-                    'Renseignez votre email, votre pays et votre numéro de téléphone.',
-                    'Validez le paiement avec le code reçu par SMS.',
+                    'Renseignez votre email et votre numéro Mobile Money.',
+                    'Validez le paiement avec votre code PIN Mobile Money.',
                   ]
                 : [
                     'Choose Orange Money or MTN MoMo (Stripe is shown by default).',
-                    'Enter your email, country and phone number.',
-                    'Confirm the payment with the code you receive by SMS.',
+                    'Enter your email and your Mobile Money number.',
+                    'Confirm the payment with your Mobile Money PIN.',
                   ]
               ).map((item) => (
                 <li key={item}>{item}</li>
