@@ -189,6 +189,43 @@ describe("Merchant Payments API", () => {
     expect(init.headers.Accept).toBe("application/json");
   });
 
+  it("does not force payment_method for Orange Money (avoids the OTP gateway)", async () => {
+    const db = createPaymentMockDb({
+      id: "store_1",
+      slug: "ma-boutique",
+      name: "Ma Boutique",
+      whatsapp_number: "237699000000",
+      is_active: 1,
+      max_products: 8,
+    });
+    const cookie = await seedSession(db, "store_1");
+
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          success: true,
+          data: { id: 43, reference: "SANDBOX_REF_2", checkout_url: "https://geniuspay.ci/checkout/SANDBOX_REF_2" },
+        }),
+        { status: 201 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const req = new Request("https://vitrine-express.pages.dev/api/merchant/payments/init", {
+      method: "POST",
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ plan: "pro", months: 12, operator: "orange_money", phone: "237699111222" }),
+    });
+    const res = await initPayment({ request: req, env: baseEnv(db) });
+    expect(res.status).toBe(200);
+
+    const [, init] = fetchMock.mock.calls[0] as any;
+    const sentBody = JSON.parse(init.body);
+    expect(sentBody.payment_method).toBeUndefined();
+    expect(sentBody.mmo_provider).toBe("ORANGE_CMR");
+    expect(sentBody.customer.phone).toBe("+237699111222");
+  });
+
   it("returns transaction status only for the authenticated store owner", async () => {
     const db = createPaymentMockDb(
       { id: "store_1", is_active: 1 },

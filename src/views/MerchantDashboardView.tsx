@@ -914,8 +914,8 @@ export const MerchantDashboardView: React.FC<MerchantDashboardViewProps> = ({
                 {paymentOperator === 'orange_money' && (
                   <p className="mt-1.5 text-[11px] leading-relaxed text-amber-700 dark:text-amber-400">
                     {language === 'fr'
-                      ? 'Orange Money peut demander un code OTP. Si ça bloque, choisissez MTN MoMo ou finalisez avec un agent.'
-                      : 'Orange Money may ask for an OTP code. If it blocks, choose MTN MoMo or finish with an agent.'}
+                      ? 'Orange Money : choisissez-le sur la page de paiement (cela évite la demande d’OTP). Si ça bloque, essayez MTN MoMo ou un agent.'
+                      : 'Orange Money: pick it on the payment page (this avoids the OTP request). If it blocks, try MTN MoMo or an agent.'}
                   </p>
                 )}
               </div>

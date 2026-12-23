@@ -63,8 +63,11 @@ export const onRequestPost = async (context: { request: Request; env: SecurityEn
   };
   const operator = String(body?.operator ?? "").trim().toLowerCase();
   const countryOperators = MMO_PROVIDERS[countryIso2] ?? {};
-  const paymentMethod = countryOperators[operator] ? operator : "";
-  const mmoProvider = paymentMethod ? countryOperators[paymentMethod] : "";
+  // Orange Money Cameroun bascule sur un gateway qui exige un OTP `*144#` quand
+  // payment_method est forcé. On le laisse donc choisir sur la page de paiement ;
+  // MTN MoMo, lui, passe directement (présélection + « glisser pour payer »).
+  const paymentMethod = operator === "mtn_money" && countryOperators[operator] ? operator : "";
+  const mmoProvider = countryOperators[operator] ?? "";
   const requestedPhone = String(body?.phone ?? "").replace(/[^0-9]/g, "").slice(0, 15);
   const paymentPhone = requestedPhone.length >= 8
     ? requestedPhone
