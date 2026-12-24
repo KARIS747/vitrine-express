@@ -34,11 +34,12 @@ export const onRequestGet = async (context: { request: Request; env: Env }) => {
           (nr.read_at IS NOT NULL) AS is_read
         FROM notifications n
         LEFT JOIN notification_reads nr ON nr.notification_id = n.id AND nr.store_id = ?
-        WHERE n.store_id IS NULL OR n.store_id = ?
+        WHERE n.store_id = ?
+           OR (n.store_id IS NULL AND n.created_at >= ?)
         ORDER BY n.created_at DESC
         LIMIT 30
       `)
-      .bind(store.id, store.id)
+      .bind(store.id, store.id, store.created_at ?? '1970-01-01T00:00:00')
       .all();
 
     const notifications = (results ?? []).map((row: any) => ({
@@ -83,9 +84,9 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
           SELECT n.id 
           FROM notifications n
           LEFT JOIN notification_reads nr ON nr.notification_id = n.id AND nr.store_id = ?
-          WHERE (n.store_id IS NULL OR n.store_id = ?) AND nr.read_at IS NULL
+          WHERE (n.store_id = ? OR (n.store_id IS NULL AND n.created_at >= ?)) AND nr.read_at IS NULL
         `)
-        .bind(store.id, store.id)
+        .bind(store.id, store.id, store.created_at ?? '1970-01-01T00:00:00')
         .all();
 
       if (unreadList && unreadList.length > 0) {

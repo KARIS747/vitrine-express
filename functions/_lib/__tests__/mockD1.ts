@@ -383,8 +383,10 @@ export function createMockD1(initial: MockD1Options = {}) {
         }
         if (norm.includes('from notifications n') && norm.includes('left join notification_reads')) {
           const storeId = params[0];
+          const storeCreatedAt = stores.find((s) => s.id === storeId)?.created_at ?? '1970-01-01T00:00:00';
           const matched = notifications
-            .filter((n) => !n.store_id || n.store_id === storeId)
+            .filter((n) => n.store_id === storeId
+              || (!n.store_id && String(n.created_at) >= String(storeCreatedAt)))
             .map((n) => ({
               ...n,
               is_read: Boolean(

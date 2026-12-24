@@ -19,6 +19,7 @@ describe('Merchant Notifications API: /api/merchant/notifications', () => {
       is_active: 1,
       max_products: 8,
       expires_at: '2030-01-01T00:00:00.000Z',
+      created_at: '2026-11-20T00:00:00.000Z',
     };
 
     const token = 'merchant_token_123';
@@ -91,6 +92,46 @@ describe('Merchant Notifications API: /api/merchant/notifications', () => {
     expect(data.notifications).toHaveLength(2);
     expect(data.unreadCount).toBe(2);
     expect(data.notifications[0].title).toBe('Mise à jour VitrineExpress');
+  });
+
+  it('does not show broadcasts sent before the store was created', async () => {
+    const pinHash = await hashPin(PIN, PEPPER);
+    const store = {
+      id: 'store_new',
+      slug: 'nouvelle-boutique',
+      name: 'Nouvelle Boutique',
+      whatsapp_number: '237699000999',
+      license_key: 'LIC-NEW-2026',
+      pin_code: pinHash,
+      is_active: 1,
+      max_products: 8,
+      expires_at: '2030-01-01T00:00:00.000Z',
+      created_at: '2026-11-22T00:00:00.000Z',
+    };
+    const token = 'merchant-token-new';
+    const tokenHash = Array.from(
+      new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))),
+    ).map((b) => b.toString(16).padStart(2, '0')).join('');
+
+    const db = createMockD1({
+      stores: [store],
+      sessions: [{ token_hash: tokenHash, scope: 'merchant', store_id: store.id, expires_at: new Date(Date.now() + 3600000).toISOString() }],
+      notifications: [
+        { id: 'notif_old', store_id: null, title: 'Ancienne diffusion', message: 'avant la création', type: 'info', link_url: null, created_at: '2026-11-21T10:00:00.000Z' },
+        { id: 'notif_recent', store_id: null, title: 'Diffusion récente', message: 'après la création', type: 'info', link_url: null, created_at: '2026-11-23T10:00:00.000Z' },
+      ],
+      notification_reads: [],
+    });
+
+    const req = new Request('http://localhost/api/merchant/notifications', {
+      method: 'GET',
+      headers: { Cookie: `${MERCHANT_SESSION_COOKIE}=${token}` },
+    });
+    const res = await onRequestGet({ request: req, env: { DB: db, PIN_PEPPER: PEPPER } });
+    expect(res.status).toBe(200);
+    const data = await res.json() as any;
+    expect(data.notifications).toHaveLength(1);
+    expect(data.notifications[0].title).toBe('Diffusion récente');
   });
 
   it('marks a single notification as read', async () => {
