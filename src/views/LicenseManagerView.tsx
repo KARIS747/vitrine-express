@@ -1433,7 +1433,7 @@ export const LicenseManagerView: React.FC<LicenseManagerViewProps> = ({
                               role="menu"
                               data-menu={store.id}
                               onKeyDown={handleMenuKeyDown}
-                              className="absolute right-0 top-full mt-1 z-40 w-64 rounded-xl border border-ledger-line bg-ledger-surface py-1.5 shadow-lift"
+                              className="absolute top-full mt-1 z-40 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border border-ledger-line bg-ledger-surface py-1.5 shadow-lift left-1/2 -translate-x-1/2 sm:left-auto sm:right-0 sm:translate-x-0"
                             >
                               <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-ledger-muted/80">Gérer</p>
                               <button
