@@ -11,6 +11,7 @@ import {
   X,
   ExternalLink,
 } from 'lucide-react';
+import { useEscapeKey } from '../utils/useEscapeKey';
 
 interface NotificationCenterModalProps {
   isOpen: boolean;
@@ -27,6 +28,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
   onMarkAllAsRead,
   onMarkAsRead,
 }) => {
+  useEscapeKey(isOpen, onClose);
   if (!isOpen) return null;
 
   const getTypeIcon = (type: string) => {

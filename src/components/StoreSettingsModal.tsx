@@ -17,6 +17,7 @@ import {
   Link2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useEscapeKey } from '../utils/useEscapeKey';
 
 interface StoreSettingsModalProps {
   isOpen: boolean;
@@ -44,6 +45,8 @@ export const StoreSettingsModal: React.FC<StoreSettingsModalProps> = ({
   const [themePrimary, setThemePrimary] = useState('#059669');
   const [themeAccent, setThemeAccent] = useState('#F59E0B');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEscapeKey(isOpen && !isSubmitting, onClose);
   const [isCompressing, setIsCompressing] = useState<'logo' | 'banner' | null>(null);
 
   const logoInputRef = useRef<HTMLInputElement>(null);

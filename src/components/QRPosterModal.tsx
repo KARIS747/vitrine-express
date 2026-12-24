@@ -5,6 +5,7 @@ import { generateQRCodeDataUrl } from '../utils/qrCode';
 import { useLanguage } from '../utils/i18n';
 import { X, Printer, Camera, MapPin, Share2, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useEscapeKey } from '../utils/useEscapeKey';
 
 interface QRPosterModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export const QRPosterModal: React.FC<QRPosterModalProps> = ({
   onClose,
   store
 }) => {
+  useEscapeKey(isOpen, onClose);
   const { t, language } = useLanguage();
   const [qrImageUrl, setQrImageUrl] = useState('');
   const storeUrl = `${window.location.origin}/boutique/${store.slug}`;

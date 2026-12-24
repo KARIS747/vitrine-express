@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import jsQR from 'jsqr';
 import { AlertCircle, Camera, ImageUp, Loader2, ScanLine, ShieldCheck, X } from 'lucide-react';
+import { useEscapeKey } from '../utils/useEscapeKey';
 
 interface QRScannerModalProps {
   isOpen: boolean;
@@ -23,6 +24,7 @@ export const QRScannerModal: React.FC<QRScannerModalProps> = ({
   onClose,
   onDetected,
 }) => {
+  useEscapeKey(isOpen, onClose);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);

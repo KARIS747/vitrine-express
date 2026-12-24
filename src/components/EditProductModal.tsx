@@ -8,6 +8,7 @@ import { ImageUploadDropzone } from './ImageUploadDropzone';
 import { productImages } from '../utils/productImages';
 import { photoLimitFromQuota } from '../utils/plans';
 import { toast } from 'sonner';
+import { useEscapeKey } from '../utils/useEscapeKey';
 
 interface EditProductModalProps {
   product: Product | null;
@@ -36,6 +37,8 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
   const [compressionInfo, setCompressionInfo] = useState<CompressionResult | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEscapeKey(isOpen && !isSubmitting, onClose);
 
   const [showNewCatInput, setShowNewCatInput] = useState(false);
   const [quickCatName, setQuickCatName] = useState('');

@@ -4,6 +4,7 @@ import { Store } from '../types';
 import { CartItem, formatFCFA, buildWhatsAppCartOrderLink } from '../utils/formatters';
 import { useLanguage } from '../utils/i18n';
 import { ShoppingCart, X, Plus, Minus, Trash2, User, MapPin } from 'lucide-react';
+import { useEscapeKey } from '../utils/useEscapeKey';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onRemoveItem,
   onClearCart,
 }) => {
+  useEscapeKey(isOpen, onClose);
   const { language, t } = useLanguage();
   const [customerName, setCustomerName] = useState('');
   const [deliveryQuarter, setDeliveryQuarter] = useState('');

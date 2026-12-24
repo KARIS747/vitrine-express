@@ -4,6 +4,7 @@ import { Category, Store } from '../types';
 import { dbService } from '../services/db';
 import { X, Plus, Trash2, Layers, Check } from 'lucide-react';
 import { toast } from 'sonner';
+import { useEscapeKey } from '../utils/useEscapeKey';
 
 interface CategoryManagerModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({
   store,
   onRefresh
 }) => {
+  useEscapeKey(isOpen, onClose);
   const [newCatName, setNewCatName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 

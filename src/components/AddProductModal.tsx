@@ -7,6 +7,7 @@ import { X, Upload, Check, AlertCircle, Plus, Image as ImageIcon, MessageCircle,
 import { ImageUploadDropzone } from './ImageUploadDropzone';
 import { photoLimitFromQuota } from '../utils/plans';
 import { toast } from 'sonner';
+import { useEscapeKey } from '../utils/useEscapeKey';
 
 interface AddProductModalProps {
   isOpen: boolean;
@@ -49,6 +50,8 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   const [compressionInfo, setCompressionInfo] = useState<CompressionResult | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEscapeKey(isOpen && !isSubmitting, onClose);
 
   // Ajout rapide de catégorie
   const [showNewCatInput, setShowNewCatInput] = useState(false);

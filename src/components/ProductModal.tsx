@@ -8,6 +8,7 @@ import { WhatsAppButton } from './WhatsAppButton';
 import { useLanguage } from '../utils/i18n';
 import { ShoppingCart, Check } from 'lucide-react';
 import { productImages } from '../utils/productImages';
+import { useEscapeKey } from '../utils/useEscapeKey';
 
 interface ProductModalProps {
   product: Product | null;
@@ -24,6 +25,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   onAddToCart,
   isInCart = false,
 }) => {
+  useEscapeKey(Boolean(product), onClose);
   const { language, t } = useLanguage();
   const images = productImages(product);
   const [activeIndex, setActiveIndex] = useState(0);
